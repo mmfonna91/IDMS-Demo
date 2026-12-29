@@ -2,18 +2,18 @@
 import { docState, isLate, type State } from '@/lib/model.ts'
 import { useNav, useProjects } from '@/lib/store.tsx'
 
-const count = ({ docs }: State) => [
+const count = ({ docs, project: { codes } }: State) => [
   ['Documents', docs.length],
-  ['Open vendor', docs.filter(d => docState(d) === 'Open vendor').length],
-  ['Overdue', docs.filter(isLate).length],
+  ['Open vendor', docs.filter(d => docState(d, codes) === 'Open vendor').length],
+  ['Overdue', docs.filter(d => isLate(d, codes)).length],
 ] as const
 
 export function Projects() {
   const { data, choose } = useProjects(), { path, go } = useNav()
-  // Someone who opened a screen's own address continues there; everyone else starts at My task.
-  const next = ['/documents', '/transmittals/new'].includes(path) ? path : '/home'
+  // Someone who opened a screen's own address continues there; everyone else starts at the dashboard.
+  const next = ['/documents', '/settings', '/transmittals/new', '/transmittals/inbox', '/transmittals/sent', '/transmittals/drafts'].includes(path) ? path : '/home'
   return <>
-    <div className="head"><h1>Choose a project</h1></div>
+    <div className="head"><h1>Choose a project</h1><span className="hint">All data shown is sample data</span></div>
     <ul className="projects">{Object.values(data.projects).map(s => <li key={s.project.code}>
       <button onClick={() => { choose(s.project.code); go(next) }}>
         <span className="who"><b>{s.project.name}</b><span>Project no. {s.project.code}</span><span>{s.project.employer}</span>{data.current === s.project.code && <span className="tag">Current project</span>}</span>

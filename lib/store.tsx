@@ -25,7 +25,7 @@ export function StoreProvider({ children, initial, onChange }: { children: React
 }
 
 /** Screens navigate through this, so they run both under Next.js and in the single-page preview. */
-export interface Nav { path: string; go: (to: string) => void; href: (to: string) => string; asset: (file: string) => string }
+export interface Nav { path: string; go: (to: string) => void; href: (to: string) => string; asset: (file: string) => string; canDownload: boolean }
 export const NavCtx = createContext<Nav | null>(null)
 export const useNav = () => useContext(NavCtx)!
 export function A({ to, ...p }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {

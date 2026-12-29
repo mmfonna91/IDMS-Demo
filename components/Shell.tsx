@@ -1,35 +1,55 @@
 'use client'
-import { useEffect, useRef, type ReactNode } from 'react'
-import { ME } from '@/lib/model.ts'
-import { Logo } from './bits.tsx'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ME, type State } from '@/lib/model.ts'
+import { Logo, Menu } from './bits.tsx'
 import { A, useNav, useProjects } from '@/lib/store.tsx'
 import { Projects } from '@/screens/Projects.tsx'
 
-export const PENDING: Record<string, string> = { dashboard: 'Dashboard', password: 'Change password' }
+export const PENDING: Record<string, string> = { password: 'Change password' }
 
-function Menu({ label, children }: { label: string; children: ReactNode }) {
-  const ref = useRef<HTMLDetailsElement>(null)
-  useEffect(() => {
-    const close = (e: Event) => { const d = ref.current; if (d?.open && (e instanceof KeyboardEvent ? e.key === 'Escape' : !d.contains(e.target as Node))) d.open = false }
-    document.addEventListener('pointerdown', close); document.addEventListener('keydown', close)
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close) }
-  }, [])
-  return <details className="menu" ref={ref}><summary>{label}</summary><div onClick={() => { ref.current!.open = false }}>{children}</div></details>
+const ICONS: Record<string, string> = {
+  dashboard: 'M4 20V11M10 20V4M16 20v-6M3 20h18', documents: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  inbox: 'M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5', sent: 'M4 12L20 4l-5 16-3-7zM12 13l8-9', drafts: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+}
+const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={ICONS[n]} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" /></svg>
+
+function Side({ trns }: State) {
+  const n = (f: (t: State['trns'][number]) => boolean) => trns.filter(f).length
+  const link = (to: string, icon: string, label: string, count?: number) => <A to={to}><Icon n={icon} />{label}{count ? <span>{count}</span> : null}</A>
+  return <nav aria-label="Main">
+    {link('/home', 'dashboard', 'Dashboard')}
+    <h3>Documents</h3>
+    {link('/documents', 'documents', 'Document status')}
+    <h3>Transmittals</h3>
+    {link('/transmittals/inbox', 'inbox', 'Inbox', n(t => t.status === 'FYI'))}
+    {link('/transmittals/sent', 'sent', 'Sent', n(t => t.status === 'Sent'))}
+    {link('/transmittals/drafts', 'drafts', 'Drafts', n(t => t.status === 'Draft'))}
+    <h3>Project</h3>
+    {link('/settings', 'settings', 'Review codes')}
+    <p>All data shown is sample data</p>
+  </nav>
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const { path } = useNav(), { data, choose } = useProjects()
+  // Until someone presses the menu button, the screen width decides: open on a desktop, closed on a phone.
+  const [open, setOpen] = useState<boolean | null>(null)
+  useEffect(() => { if (matchMedia('(max-width:900px)').matches) setOpen(null) }, [path])
   if (path === '/') return <>{children}</>
-  const project = data.projects[data.current]?.project
+  const state = data.projects[data.current]
   // Any address opened before a project is chosen leads to the project list first.
-  const choosing = !project || path === '/projects'
+  const choosing = !state || path === '/projects'
   return <>
     <header className="top">
-      <A to={project ? '/home' : '/projects'} className="brand" aria-label="IDMS home"><Logo /></A>
-      <nav aria-label="Main">{!choosing && <><A to="/home">Home</A><A to="/documents">Document status</A></>}</nav>
+      {!choosing && <button className="burger" aria-label="Show or hide the menu" onClick={() => setOpen(o => !(o ?? !matchMedia('(max-width:900px)').matches))}><i /><i /><i /></button>}
+      <A to={state ? '/home' : '/projects'} className="brand" aria-label="IDMS home"><Logo /></A>
+      {choosing ? <span className="where" /> : <div className="where"><b>{state.project.name}</b><span>Project no. {state.project.code}, {state.project.employer}. <A to="/projects">Change project</A></span></div>}
       <Menu label="Account"><p>{ME}</p>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => choose('')}>Log out</A></Menu>
     </header>
-    <p className="project">{choosing ? <span>All data shown is sample data</span> : <><b>{project.name}</b><span>Project no. {project.code}</span><span>Employer: {project.employer}</span><A to="/projects">Change project</A><span>All data shown is sample data</span></>}</p>
-    <main key={data.current}>{choosing ? <Projects /> : children}</main>
+    <div className={`frame${open === null ? '' : open ? ' open' : ' shut'}${choosing ? ' alone' : ''}`}>
+      {!choosing && <Side {...state} />}
+      <main key={data.current}>{choosing ? <Projects /> : children}</main>
+    </div>
   </>
 }

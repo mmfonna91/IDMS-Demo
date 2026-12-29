@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, delay, docState, PROJECTS, readFileName, sendDraft, today } from './model.ts'
+import { addDays, addDrafts, delay, docState, PROJECTS, nextItem, readFileName, sendDraft, today } from './model.ts'
+import { workbook } from './xlsx.ts'
 import { sampleFiles, sampleState } from './sample.ts'
 
 const s = sampleState(PROJECTS[0])
@@ -14,7 +15,7 @@ test('delay counts calendar days after the due date', () => {
 test('every sample project covers all document states and is consistent', () => {
   for (const p of PROJECTS) {
     const s = sampleState(p)
-    assert.equal(new Set(s.docs.map(docState)).size, 4, p.code)
+    assert.equal(new Set(s.docs.map(d => docState(d, p.codes))).size, 4, p.code)
     assert.equal(new Set(s.docs.map(d => d.no)).size, s.docs.length)
     assert.equal(new Set(s.trns.map(t => t.no)).size, s.trns.length)
     assert.ok(sampleFiles(s.docs, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
@@ -40,6 +41,24 @@ test('sending a draft numbers it once and opens a new revision', () => {
   const out = sendDraft(st, 'draft1'), sent = out.trns.find(t => t.id === 'draft1')!
   assert.equal(sent.status, 'Sent')
   assert.equal(out.trns.filter(t => t.no === sent.no).length, 1)
-  assert.equal(docState(out.docs.find(d => d.no === r.item.docNo)!), 'Open contractor')
+  assert.equal(docState(out.docs.find(d => d.no === r.item.docNo)!, s.project.codes), 'Open contractor')
   assert.equal(sendDraft(out, 'draft1'), out)
+})
+test('changing the effect of a review code moves its documents', () => {
+  const [code] = s.project.codes, d = s.docs.find(x => x.revs[0]?.code === code.code)!
+  assert.equal(docState(d, s.project.codes), 'Ready for final')
+  assert.equal(docState(d, [{ ...code, closes: false }]), 'Open vendor')
+})
+test('bulk items become one draft per PO', () => {
+  const picked = ['Process', 'Piping', 'Process'].map((d, i) => s.docs.filter(x => x.discipline === d)[i])
+  const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, today())), d => `${d}@x.example`)
+  assert.equal(ids.length, 2)
+  assert.deepEqual(ids.map(id => state.trns.find(t => t.id === id)!.items.length), [2, 1])
+})
+test('bulk sample files are valid except the last', () => {
+  for (const p of PROJECTS) { const { docs } = sampleState(p); assert.deepEqual(sampleFiles(docs, '').map(f => 'item' in readFileName(f, docs, '', [])).filter(x => !x).length, 1) }
+})
+test('the workbook is a zip and escapes markup', () => {
+  const text = new TextDecoder().decode(workbook('Documents', [['A<b>&"', 'x']]))
+  assert.ok(text.startsWith('PK')); assert.ok(text.includes('A&lt;b&gt;&amp;'))
 })

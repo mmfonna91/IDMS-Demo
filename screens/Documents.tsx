@@ -1,14 +1,14 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { DataTable, type Col } from '@/components/DataTable.tsx'
-import { Late, Tag } from '@/components/bits.tsx'
-import { delay, DISCIPLINES, docState, fmt, isLate, PURPOSES, type Doc, type DocState, type Revision } from '@/lib/model.ts'
-import { A, useStore } from '@/lib/store.tsx'
+import { arrange, DataTable, type Col } from '@/components/DataTable.tsx'
+import { CodeTag, Dialog, DropFiles, Late, Menu, Rejected, Tag } from '@/components/bits.tsx'
+import { addDays, addDrafts, delay, DISCIPLINES, docState, fmt, isLate, nextItem, PURPOSES, readFileName, today, VIEW, type Doc, type DocState, type Item, type ReviewCode, type Revision, type View } from '@/lib/model.ts'
+import { leadOf, sampleFiles } from '@/lib/sample.ts'
+import { A, useNav, useStore } from '@/lib/store.tsx'
+import { download, workbook } from '@/lib/xlsx.ts'
 
-const CODES = ['AP', 'AC', 'RE', 'NC']
 const days = (v: string) => v.startsWith('Delay') ? Number(v.slice(6)) : v ? 0 : -1
 const review = (r?: Revision) => r ? delay(r.due, r.responded) : ''
-const resubmit = (d: Doc) => docState(d) === 'Open vendor' ? delay(d.revs[0].nextDue) : ''
 const submit = (d: Doc) => delay(d.plan, d.revs[0]?.sent)
 
 function Revisions({ doc }: { doc: Doc }) {
@@ -16,64 +16,110 @@ function Revisions({ doc }: { doc: Doc }) {
   const cols = useMemo<Col<Revision>[]>(() => {
     const link = (no?: string) => { const t = trns.find(x => x.no === no); return t ? <A to={`/transmittals/${t.id}`}>{no}</A> : no }
     return [
-      { key: 'rev', label: 'Rev', width: 60, get: r => r.rev, cell: r => <b>{r.rev}</b> },
-      { key: 'purpose', label: 'Status', width: 74, get: r => r.purpose },
-      { key: 'trn', label: 'Transmittal no.', width: 220, get: r => r.transmittal, cell: r => link(r.transmittal) },
-      { key: 'prev', label: 'Previous due', width: 116, get: r => fmt(r.prevDue), sort: r => r.prevDue, wide: true },
-      { key: 'sent', label: 'Send date', width: 116, get: r => fmt(r.sent), sort: r => r.sent },
-      { key: 'sd', label: 'Submission', width: 104, get: r => delay(r.prevDue, r.sent), cell: r => <Late v={delay(r.prevDue, r.sent)} />, sort: r => days(delay(r.prevDue, r.sent)) },
-      { key: 'due', label: 'Review due', width: 116, get: r => fmt(r.due), sort: r => r.due },
-      { key: 'rd', label: 'Review', width: 104, get: review, cell: r => <Late v={review(r)} />, sort: r => days(review(r)) },
-      { key: 'ret', label: 'Return no.', width: 300, get: r => r.returnNo || '', cell: r => link(r.returnNo) },
-      { key: 'code', label: 'Code', width: 70, get: r => r.code || '', cell: r => r.code && <Tag v={r.code} /> },
+      { key: 'rev', label: 'Rev', width: 50, get: r => r.rev, cell: r => <b>{r.rev}</b> },
+      { key: 'purpose', label: 'Status', width: 70, get: r => r.purpose },
+      { key: 'code', label: 'Code', width: 64, get: r => r.code || '', cell: r => <CodeTag v={r.code} /> },
+      { key: 'trn', label: 'Transmittal no.', width: 200, get: r => r.transmittal, cell: r => link(r.transmittal) },
+      { key: 'prev', label: 'Previous due', width: 112, get: r => fmt(r.prevDue), sort: r => r.prevDue, wide: true },
+      { key: 'sent', label: 'Send date', width: 108, get: r => fmt(r.sent), sort: r => r.sent },
+      { key: 'sd', label: 'Submission', width: 100, get: r => delay(r.prevDue, r.sent), cell: r => <Late v={delay(r.prevDue, r.sent)} />, sort: r => days(delay(r.prevDue, r.sent)) },
+      { key: 'due', label: 'Review due', width: 108, get: r => fmt(r.due), sort: r => r.due },
+      { key: 'rd', label: 'Review', width: 96, get: review, cell: r => <Late v={review(r)} />, sort: r => days(review(r)) },
+      { key: 'ret', label: 'Return no.', width: 280, get: r => r.returnNo || '', cell: r => link(r.returnNo) },
       { key: 'com', label: 'Contractor comment', width: 260, get: r => r.comment || '' },
       { key: 'file', label: 'Vendor file', width: 230, get: r => r.file, wide: true },
       { key: 'rf', label: 'Contractor file', width: 250, get: r => r.returnFile || '', wide: true },
     ]
   }, [trns])
-  return <section className="history"><h2>Revision history: {doc.no}</h2><p>{doc.title}</p>
-    <DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></section>
+  return <><p>{doc.title}</p><DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></>
 }
 
-const COLS: Col<Doc>[] = [
-  { key: 'no', label: 'Document no.', width: 160, get: d => d.no, cell: d => <b className="docno">{d.no}</b> },
-  { key: 'title', label: 'Document title', width: 270, get: d => d.title },
-  { key: 'state', label: 'Position', width: 140, get: docState, cell: d => <Tag v={docState(d)} />, options: ['Not submitted', 'Open contractor', 'Open vendor', 'Ready for final'] },
-  { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || '' },
-  { key: 'purpose', label: 'Status', width: 84, get: d => d.revs[0]?.purpose || '', options: PURPOSES },
-  { key: 'code', label: 'Code', width: 84, get: d => d.revs[0]?.code || '', cell: d => d.revs[0]?.code && <Tag v={d.revs[0].code} />, options: CODES },
-  { key: 'disc', label: 'Discipline', width: 150, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
-  { key: 'plan', label: 'Plan date', width: 116, get: d => fmt(d.plan), sort: d => d.plan, wide: true },
-  { key: 'sent', label: 'Send date', width: 116, get: d => fmt(d.revs[0]?.sent), sort: d => d.revs[0]?.sent || '' },
-  { key: 'ds', label: 'Submission', width: 108, get: submit, cell: d => <Late v={submit(d)} />, sort: d => days(submit(d)), wide: true },
-  { key: 'due', label: 'Review due', width: 116, get: d => fmt(d.revs[0]?.due), sort: d => d.revs[0]?.due || '' },
-  { key: 'dr', label: 'Review', width: 108, get: d => review(d.revs[0]), cell: d => <Late v={review(d.revs[0])} />, sort: d => days(review(d.revs[0])) },
-  { key: 'resp', label: 'Respond date', width: 122, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '', wide: true },
-  { key: 'next', label: 'Resubmit due', width: 122, get: d => fmt(d.revs[0]?.nextDue), sort: d => d.revs[0]?.nextDue || '' },
-  { key: 'dv', label: 'Resubmission', width: 116, get: resubmit, cell: d => <Late v={resubmit(d)} />, sort: d => days(resubmit(d)) },
-  { key: 'com', label: 'Contractor comment', width: 260, get: d => d.revs[0]?.comment || '', wide: true },
-  { key: 'vr', label: 'Vendor response', width: 180, get: d => d.revs[0]?.response || '', wide: true },
-  { key: 'vno', label: 'Vendor doc no.', width: 128, get: d => d.vendorNo, wide: true },
-  { key: 'trn', label: 'Transmittal no.', width: 220, get: d => d.revs[0]?.transmittal || '', wide: true },
-  { key: 'file', label: 'Vendor file', width: 230, get: d => d.revs[0]?.file || '', wide: true },
-  { key: 'rf', label: 'Contractor file', width: 250, get: d => d.revs[0]?.returnFile || '', wide: true },
-]
-const STATES: DocState[] = ['Open contractor', 'Open vendor', 'Ready for final', 'Not submitted']
+const columns = (codes: ReviewCode[]): Col<Doc>[] => {
+  const state = (d: Doc) => docState(d, codes), resubmit = (d: Doc) => state(d) === 'Open vendor' ? delay(d.revs[0].nextDue) : ''
+  return [
+    { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
+    { key: 'title', label: 'Document title', width: 290, get: d => d.title },
+    { key: 'state', label: 'Position', width: 140, get: state, cell: d => <Tag v={state(d)} />, options: STATES },
+    { key: 'code', label: 'Code', width: 84, get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} />, options: codes.map(c => c.code) },
+    { key: 'next', label: 'Resubmit due', width: 118, get: d => fmt(d.revs[0]?.nextDue), sort: d => d.revs[0]?.nextDue || '9999' },
+    { key: 'dv', label: 'Resubmission', width: 116, get: resubmit, cell: d => <Late v={resubmit(d)} />, sort: d => days(resubmit(d)) },
+    { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || '' },
+    { key: 'purpose', label: 'Status', width: 84, get: d => d.revs[0]?.purpose || '', options: PURPOSES },
+    { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
+    { key: 'trn', label: 'Transmittal no.', width: 200, get: d => d.revs[0]?.transmittal || '', wide: true },
+    { key: 'plan', label: 'Plan date', width: 112, get: d => fmt(d.plan), sort: d => d.plan, wide: true },
+    { key: 'sent', label: 'Send date', width: 112, get: d => fmt(d.revs[0]?.sent), sort: d => d.revs[0]?.sent || '' },
+    { key: 'ds', label: 'Submission', width: 108, get: submit, cell: d => <Late v={submit(d)} />, sort: d => days(submit(d)), wide: true },
+    { key: 'due', label: 'Review due', width: 112, get: d => fmt(d.revs[0]?.due), sort: d => d.revs[0]?.due || '' },
+    { key: 'dr', label: 'Review', width: 104, get: d => review(d.revs[0]), cell: d => <Late v={review(d.revs[0])} />, sort: d => days(review(d.revs[0])) },
+    { key: 'resp', label: 'Respond date', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '', wide: true },
+    { key: 'com', label: 'Contractor comment', width: 300, get: d => d.revs[0]?.comment || '', wide: true },
+    { key: 'vr', label: 'Vendor response', width: 180, get: d => d.revs[0]?.response || '', wide: true },
+    { key: 'vno', label: 'Vendor doc no.', width: 128, get: d => d.vendorNo, wide: true },
+    { key: 'file', label: 'Vendor file', width: 230, get: d => d.revs[0]?.file || '', wide: true },
+    { key: 'rf', label: 'Contractor file', width: 250, get: d => d.revs[0]?.returnFile || '', wide: true },
+  ]
+}
+const STATES: DocState[] = ['Open vendor', 'Open contractor', 'Ready for final', 'Not submitted']
+const GROUPS = [['disc', 'Discipline'], ['state', 'Position'], ['code', 'Review code'], ['purpose', 'Status']]
+
+/** Sorts many files into one draft per PO. */
+function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { docs, project, set } = useStore(), { go } = useNav(), [items, setItems] = useState<Item[]>([]), [bad, setBad] = useState<string[]>([])
+  const add = (names: string[]) => {
+    const list = [...items], wrong: string[] = []
+    for (const n of names) { const r = readFileName(n, docs, '', list.map(i => i.docNo)); if ('error' in r) wrong.push(`${n}: ${r.error}.`); else list.push({ ...r.item, due: addDays(today(), project.reviewDays), remark: '' }) }
+    setItems(list); setBad(wrong)
+  }
+  const by = (i: Item) => docs.find(d => d.no === i.docNo)!.discipline, pos = [...new Set(items.map(by))], close = () => { setItems([]); setBad([]); onClose() }
+  return <Dialog title="Bulk submission" open={open} onClose={close} foot={<button className="main" disabled={!items.length} onClick={() => { set(s => addDrafts(s, items, leadOf).state); close(); go('/transmittals/drafts') }}>{pos.length > 1 ? `Create ${pos.length} drafts` : 'Create draft'}</button>}>
+    <p>Add files for any PO. They are sorted into one draft transmittal per PO, which you check before sending.</p>
+    <DropFiles add={add}><button onClick={() => add(sampleFiles(docs, ''))}>Try sample files</button></DropFiles>
+    <Rejected list={bad} />
+    {pos.map(p => <div key={p}><h3>{p}</h3><ul className="files">{items.filter(i => by(i) === p).map(i => <li key={i.docNo}><b>{i.file}</b><span>{i.title}</span><button aria-label={`Remove ${i.docNo}`} onClick={() => setItems(items.filter(x => x !== i))}>Remove</button></li>)}</ul></div>)}
+  </Dialog>
+}
 
 export function Documents() {
-  const { docs } = useStore()
-  const [state, setState] = useState<DocState | ''>(''), [late, setLate] = useState(false), [q, setQ] = useState(''), [sel, setSel] = useState(docs[0].no)
-  const base = useMemo(() => docs.filter(d => (!late || isLate(d)) && `${d.no} ${d.title} ${d.vendorNo}`.toLowerCase().includes(q.toLowerCase())), [docs, late, q])
-  const rows = useMemo(() => base.filter(d => !state || docState(d) === state), [base, state])
-  const doc = docs.find(d => d.no === sel)
+  const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(''), [bulk, setBulk] = useState(false), [name, setName] = useState('')
+  const cols = useMemo(() => columns(codes), [codes])
+  const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
+  const base = useMemo(() => docs.filter(d => (!view.late || isLate(d, codes)) && `${d.no} ${d.title} ${d.vendorNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, codes, view.late, view.q])
+  const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
+  const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
+  const create = () => {
+    const due = addDays(today(), project.reviewDays), items = docs.filter(d => sel.includes(d.no)).map(d => nextItem(d, due))
+    let ids: string[] = []
+    set(s => { const r = addDrafts(s, items, leadOf); ids = r.ids; return r.state })
+    setSel([]); go(new Set(docs.filter(d => sel.includes(d.no)).map(d => d.discipline)).size === 1 && ids.length ? `/transmittals/${ids[0]}` : '/transmittals/drafts')
+  }
+  const excel = () => { const shown = cols.filter(c => !view.hidden.includes(c.key)); download(`${project.code} document status ${today()}.xlsx`, workbook('Document status', [shown.map(c => c.label), ...arrange(cols, rows, view).map(d => shown.map(c => c.get(d)))])) }
   return <>
-    <div className="head"><h1>Vendor document status</h1><input id="doc-search" type="search" placeholder="Search number or title" aria-label="Search number or title" value={q} onChange={e => setQ(e.target.value)} /></div>
+    <div className="head"><h1>Document status</h1>
+      <button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button>
+      <button onClick={() => setBulk(true)}>Bulk submission</button>
+      {canDownload && <button onClick={excel}>Excel download</button>}</div>
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
-      const n = base.filter(d => docState(d) === s)
-      return <button key={s} aria-pressed={state === s} onClick={() => setState(state === s ? '' : s)} style={{ flexGrow: Math.max(n.length, 4) }} className={s.toLowerCase().replace(/ /g, '-')}><strong>{n.length}</strong><span>{s}</span>{!late && n.some(isLate) && <small>{n.filter(isLate).length} overdue</small>}</button>
+      const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, codes)).length
+      return <button key={s} aria-pressed={view.state === s} onClick={() => edit({ state: view.state === s ? '' : s })}><strong>{n.length}</strong><span>{s}</span>{!view.late && late > 0 && <small>{late} overdue</small>}</button>
     })}</div>
-    <label className="toggle"><input id="late-only" type="checkbox" checked={late} onChange={e => setLate(e.target.checked)} /> Overdue only</label>
-    <DataTable key={`${state}${late}${q}`} id="documents" cols={COLS} rows={rows} rowKey={d => d.no} pageSize={10} selected={sel} onSelect={d => setSel(d.no)} empty="No documents match." />
-    {doc && <Revisions doc={doc} />}
+    <div className="bar tools2">
+      <input id="doc-search" type="search" placeholder="Search number or title" aria-label="Search number or title" value={view.q} onChange={e => edit({ q: e.target.value })} />
+      <label className="toggle"><input id="late-only" type="checkbox" checked={view.late} onChange={e => edit({ late: e.target.checked })} /> Overdue only</label>
+      <label className="pickone">Group by <select id="doc-group" value={view.group} onChange={e => edit({ group: e.target.value })}><option value="">None</option>{GROUPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <Menu label="Columns" className="box" stay>{cols.slice(1).map(c => <label key={c.key}><input id={`col-${c.key}`} type="checkbox" checked={!view.hidden.includes(c.key)} onChange={e => edit({ hidden: e.target.checked ? view.hidden.filter(k => k !== c.key) : [...view.hidden, c.key] })} />{c.label}</label>)}</Menu>
+      <Menu label={current ? `View: ${current}` : 'Views'} className="box" stay>
+        {views.map(v => <div key={v.name}><button className="link" onClick={() => edit(v.view)}>{v.name}</button><button aria-label={`Delete view ${v.name}`} onClick={() => set(s => ({ ...s, views: s.views.filter(x => x.name !== v.name) }))}>×</button></div>)}
+        {!views.length && <p>No saved views yet.</p>}
+        <div><input id="view-name" aria-label="Name for this view" placeholder="Name for this view" value={name} onChange={e => setName(e.target.value)} /><button disabled={!name.trim()} onClick={() => { set(s => ({ ...s, views: [...s.views.filter(x => x.name !== name.trim()), { name: name.trim(), view: s.view }] })); setName('') }}>Save</button></div>
+      </Menu>
+      {!same(view, VIEW) && <button className="link" onClick={() => edit({ ...VIEW, sort: undefined })}>Reset</button>}
+    </div>
+    <DataTable id="documents" cols={cols} rows={rows} rowKey={d => d.no} view={view} onView={edit} selected={open} onSelect={d => setOpen(d.no)} empty="No documents match."
+      checks={{ allowed: d => docState(d, codes) !== 'Open contractor', value: sel, set: setSel }} />
+    <p className="hint">Documents still with the contractor cannot be selected for a new transmittal.</p>
+    <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
+    <Bulk open={bulk} onClose={() => setBulk(false)} />
   </>
 }

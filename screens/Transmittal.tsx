@@ -1,12 +1,11 @@
 'use client'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { DataTable, type Col } from '@/components/DataTable.tsx'
-import { Dialog, Editor, Tag } from '@/components/bits.tsx'
-import { addDays, DOCON, fmt, ME, readFileName, sendDraft, today, type Doc, type Item, type Transmittal } from '@/lib/model.ts'
-import { CONTACTS, PO_LIST, sampleFiles, subjectFor } from '@/lib/sample.ts'
+import { CodeTag, Dialog, DropFiles, Editor, Rejected, Tag } from '@/components/bits.tsx'
+import { DOCON, draft, fmt, ME, readFileName, sendDraft, subjectFor, today, type Doc, type Item, type Transmittal } from '@/lib/model.ts'
+import { CONTACTS, PO_LIST, sampleFiles } from '@/lib/sample.ts'
 import { A, useNav, useStore } from '@/lib/store.tsx'
 
-const blank = (): Transmittal => ({ id: '', no: '', dir: 'Vendor to contractor', discipline: '', subject: '', from: ME, to: [], cc: [], sent: '', due: addDays(today(), 14), type: 'Public', status: 'Draft', body: '', items: [], attachments: [] })
 const Row = ({ label, id, children }: { label: string; id?: string; children: ReactNode }) => <div className="row"><label htmlFor={id}>{label}</label><div>{children}</div></div>
 
 const PO_COLS: Col<typeof PO_LIST[number]>[] = [
@@ -17,7 +16,7 @@ const PEOPLE: Col<typeof CONTACTS[number]>[] = [
 ]
 const VD: Col<Doc>[] = [
   { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b>{d.no}</b> }, { key: 't', label: 'Document title', width: 220, get: d => d.title },
-  { key: 'r', label: 'Rev', get: d => d.revs[0]?.rev || '' }, { key: 's', label: 'Status', get: d => d.revs[0]?.purpose || '' }, { key: 'c', label: 'Code', get: d => d.revs[0]?.code || '' },
+  { key: 'r', label: 'Rev', get: d => d.revs[0]?.rev || '' }, { key: 's', label: 'Status', get: d => d.revs[0]?.purpose || '' }, { key: 'c', label: 'Code', get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} /> },
   { key: 'm', label: 'Contractor comment', width: 220, get: d => d.revs[0]?.comment || '' }, { key: 'u', label: 'Due date', width: 110, get: d => fmt(d.revs[0]?.nextDue || (d.revs.length ? '' : d.plan)) },
 ]
 
@@ -63,13 +62,25 @@ const check = (t: Transmittal, sending: boolean) => {
   if (!t.subject.trim()) e.subject = 'Enter a subject.'
   if (!t.due) e.due = 'Choose a due date.'
   if (sending && !t.to.length) e.to = 'Choose at least one recipient.'
+  const missing = t.items.filter(i => !i.file).length
   if (sending && !t.items.length) e.items = 'Add at least one document before sending.'
+  else if (sending && missing) e.items = missing === 1 ? 'One document still needs its file.' : `${missing} documents still need their files.`
   return e
 }
 
+/** Notes kept by the vendor's own team. */
+function WorkLog({ t }: { t: Transmittal }) {
+  const { set } = useStore(), [text, setText] = useState('')
+  const add = () => { set(s => ({ ...s, trns: s.trns.map(x => x.id === t.id ? { ...x, log: [{ date: today(), by: ME, text: text.trim() }, ...(x.log || [])] } : x) })); setText('') }
+  return <div role="tabpanel"><div className="bar addlog"><input id="log-text" aria-label="New log entry" placeholder="What was done" value={text} onChange={e => setText(e.target.value)} /><button disabled={!text.trim()} onClick={add}>Add entry</button></div>
+    <Table heads={['Date', 'By', 'Description']} empty="No entries yet." rows={(t.log || []).map(l => [fmt(l.date), l.by, l.text])} /></div>
+}
+const Table = ({ heads, rows, empty }: { heads: string[]; rows: ReactNode[][]; empty: string }) => <div className="grid"><div className="scroll"><table><thead><tr>{heads.map(h => <th key={h}>{h}</th>)}</tr></thead>
+  <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, k) => <td key={k} data-l={heads[k]} className={c ? '' : 'blank'}>{c}</td>)}</tr>)}{!rows.length && <tr><td className="none" colSpan={heads.length}>{empty}</td></tr>}</tbody></table></div></div>
+
 export function NewTransmittal() {
-  const { set } = useStore(), { go } = useNav()
-  const [t, setT] = useState(blank), [errors, setErrors] = useState<Record<string, string>>({})
+  const { set, project } = useStore(), { go } = useNav()
+  const [t, setT] = useState(() => draft(project, '')), [errors, setErrors] = useState<Record<string, string>>({})
   const save = () => {
     const e = check(t, false); setErrors(e)
     if (Object.keys(e).length) return
@@ -86,13 +97,14 @@ export function NewTransmittal() {
 
 function Draft({ t }: { t: Transmittal }) {
   const { docs, set } = useStore()
-  const [tab, setTab] = useState<'doc' | 'body'>('doc'), [errors, setErrors] = useState<Record<string, string>>({}), [bad, setBad] = useState<string[]>([]), [vd, setVd] = useState(false), [over, setOver] = useState(false)
-  const file = useRef<HTMLInputElement>(null), att = useRef<HTMLInputElement>(null)
+  const [tab, setTab] = useState<'doc' | 'body' | 'log'>('doc'), [errors, setErrors] = useState<Record<string, string>>({}), [bad, setBad] = useState<string[]>([]), [vd, setVd] = useState(false)
+  const att = useRef<HTMLInputElement>(null)
   const edit = (p: Partial<Transmittal>) => { setErrors(e => drop(e, p)); set(s => ({ ...s, trns: s.trns.map(x => x.id === t.id ? { ...x, ...p } : x) })) }
   const editItem = (no: string, p: Partial<Item>) => edit({ items: t.items.map(i => i.docNo === no ? { ...i, ...p } : i) })
   const add = (names: string[]) => {
-    const items = [...t.items], wrong: string[] = []
-    for (const n of names) { const r = readFileName(n, docs, t.discipline, items.map(i => i.docNo)); if ('error' in r) wrong.push(`${n}: ${r.error}.`); else items.push({ ...r.item, due: t.due, remark: '' }) }
+    let items = [...t.items]
+    const wrong: string[] = []
+    for (const n of names) { const r = readFileName(n, docs, t.discipline, items.filter(i => i.file).map(i => i.docNo)); if ('error' in r) wrong.push(`${n}: ${r.error}.`); else if (items.some(i => i.docNo === r.item.docNo)) items = items.map(i => i.docNo === r.item.docNo ? { ...i, ...r.item } : i); else items.push({ ...r.item, due: t.due, remark: '' }) }
     setBad(wrong); edit({ items })
   }
   const send = () => { const e = check(t, true); setErrors(e); if (e.items) setTab('doc'); if (!Object.keys(e).length) set(s => sendDraft(s, t.id)) }
@@ -100,20 +112,16 @@ function Draft({ t }: { t: Transmittal }) {
   return <>
     <div className="head"><h1>Draft transmittal</h1><span className="hint">Changes are kept as you type</span><button className="main" onClick={send}>Send</button></div>
     <Header t={t} edit={edit} errors={errors} />
-    <div className="tabs" role="tablist"><button role="tab" aria-selected={tab === 'doc'} onClick={() => setTab('doc')}>Documents ({t.items.length})</button><button role="tab" aria-selected={tab === 'body'} onClick={() => setTab('body')}>Message{t.attachments.length ? ` (${t.attachments.length})` : ''}</button></div>
-    {tab === 'body' ? <div role="tabpanel"><Editor id="draft-body" value={t.body} onChange={body => edit({ body })} />
+    <div className="tabs" role="tablist"><button role="tab" aria-selected={tab === 'doc'} onClick={() => setTab('doc')}>Documents ({t.items.length})</button><button role="tab" aria-selected={tab === 'body'} onClick={() => setTab('body')}>Message{t.attachments.length ? ` (${t.attachments.length})` : ''}</button><button role="tab" aria-selected={tab === 'log'} onClick={() => setTab('log')}>Working log</button></div>
+    {tab === 'log' ? <WorkLog t={t} /> : tab === 'body' ? <div role="tabpanel"><Editor id="draft-body" value={t.body} onChange={body => edit({ body })} />
       <div className="bar"><button onClick={() => att.current!.click()}>Add attachment</button><input ref={att} type="file" multiple hidden onChange={e => { edit({ attachments: [...new Set([...t.attachments, ...[...e.target.files!].map(f => f.name)])] }); e.target.value = '' }} /></div>
       <div className="people">{t.attachments.map(a => <span key={a}>{a}<button aria-label={`Remove ${a}`} onClick={() => edit({ attachments: t.attachments.filter(x => x !== a) })}>×</button></span>)}</div></div>
     : <div role="tabpanel">
-      <div className={`drop${over ? ' over' : ''}`} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files].map(f => f.name)) }}>
-        <p>Drop files here, named <b>DOCNO_REV_STATUS.pdf</b> or <b>DOCNO_REV_STATUS.zip</b></p>
-        <div className="bar"><button onClick={() => file.current!.click()}>Choose files</button><button onClick={() => setVd(true)}>Show vendor documents</button><button onClick={() => add(sampleFiles(docs, t.discipline))}>Try sample files</button></div>
-        <input ref={file} type="file" multiple hidden accept=".pdf,.zip" onChange={e => { add([...e.target.files!].map(f => f.name)); e.target.value = '' }} />
-      </div>
-      {bad.length > 0 && <div className="bad" role="alert"><b>{bad.length === 1 ? 'One file was not added' : `${bad.length} files were not added`}</b><ul>{bad.map(b => <li key={b}>{b}</li>)}</ul></div>}
+      <DropFiles add={add}><button onClick={() => setVd(true)}>Show vendor documents</button><button onClick={() => add(sampleFiles(docs, t.discipline, t.items.filter(i => !i.file)))}>Try sample files</button></DropFiles>
+      <Rejected list={bad} />
       {errors.items && <p className="err" role="alert">{errors.items}</p>}
       <div className="grid"><div className="scroll"><table><thead><tr>{['File name', 'Document no.', 'Document title', 'Rev', 'Status', 'Due date', 'Remark', ''].map((h, i) => <th key={i}>{h || <span className="sr">Remove</span>}</th>)}</tr></thead>
-        <tbody>{t.items.map(i => <tr key={i.docNo}><td data-l="File name">{i.file}</td><td data-l="Document no."><b>{i.docNo}</b></td><td data-l="Document title">{i.title}</td><td data-l="Rev">{i.rev}</td><td data-l="Status">{i.purpose}</td>
+        <tbody>{t.items.map(i => <tr key={i.docNo}><td data-l="File name">{i.file || <span className="late">Needs a file</span>}</td><td data-l="Document no."><b className="docno">{i.docNo}</b></td><td data-l="Document title">{i.title}</td><td data-l="Rev">{i.rev}</td><td data-l="Status">{i.purpose}</td>
           <td data-l="Due date"><input id={`due-${i.docNo}`} type="date" aria-label={`Due date ${i.docNo}`} min={today()} value={i.due} onChange={e => e.target.value && editItem(i.docNo, { due: e.target.value })} /></td>
           <td data-l="Remark"><input id={`rem-${i.docNo}`} aria-label={`Remark ${i.docNo}`} value={i.remark} onChange={e => editItem(i.docNo, { remark: e.target.value })} /></td>
           <td><button onClick={() => edit({ items: t.items.filter(x => x !== i) })} aria-label={`Remove ${i.docNo}`}>Remove</button></td></tr>)}
@@ -124,21 +132,27 @@ function Draft({ t }: { t: Transmittal }) {
 }
 
 function Sent({ t }: { t: Transmittal }) {
-  const back = t.dir === 'Contractor to vendor'
+  const { docs, trns } = useStore(), [tab, setTab] = useState<'info' | 'log' | 'mail'>('info')
+  const back = t.dir === 'Contractor to vendor', other = back && trns.find(x => x.no === t.no.split('-RETURN-')[0])
+  const returned = back ? [] : docs.flatMap(d => d.revs.filter(r => r.transmittal === t.no && r.returnFile).map(r => ({ d, r })))
+  const link = (no?: string) => { const x = trns.find(y => y.no === no); return x ? <A to={`/transmittals/${x.id}`}>{no}</A> : no }
   return <>
-    <div className="head"><h1 className="long">{t.no}</h1><Tag v={t.status} /></div>
-    <div className="sheet"><div><Row label="Subject">{t.subject}</Row><Row label="From">{t.from}</Row><Row label="To">{t.to.map(x => <span className="line" key={x}>{x}</span>)}</Row><Row label="CC">{t.cc.map(x => <span className="line" key={x}>{x}</span>)}</Row></div>
-      <div><Row label="PO no.">{t.discipline}</Row><Row label="Send date">{fmt(t.sent)}</Row><Row label="Due date">{fmt(t.due)}</Row><Row label="Type">{t.type}</Row></div></div>
-    <h2>Message</h2><div className="message" dangerouslySetInnerHTML={{ __html: t.body || '<p>No message.</p>' }} />
-    {t.attachments.length > 0 && <><h2>Attachments</h2><div className="people">{t.attachments.map(a => <span key={a}>{a}</span>)}</div></>}
-    <h2>Documents</h2>
-    <div className="grid"><div className="scroll"><table><thead><tr>{['Document no.', 'Document title', 'Rev', 'Status', back ? 'Code' : 'Remark', 'File name'].map(h => <th key={h}>{h}</th>)}</tr></thead>
-      <tbody>{t.items.map(i => <tr key={i.docNo}><td data-l="Document no."><b>{i.docNo}</b></td><td data-l="Document title">{i.title}</td><td data-l="Rev">{i.rev}</td><td data-l="Status">{i.purpose}</td><td data-l={back ? 'Code' : 'Remark'} className={i.remark ? '' : 'blank'}>{back ? <Tag v={i.remark} /> : i.remark}</td><td data-l="File name">{i.file}</td></tr>)}</tbody></table></div></div>
+    <div className="head"><h1 className="long">{t.no}</h1><Tag v={back ? 'Returned by contractor' : 'Sent to contractor'} /></div>
+    <div className="tabs" role="tablist">{([['info', 'Transmittal'], ['log', `Working log${t.log?.length ? ` (${t.log.length})` : ''}`], ['mail', 'Email log']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+    {tab === 'log' ? <WorkLog t={t} /> : tab === 'mail' ? <div role="tabpanel"><Table heads={['Date', 'To', 'Title']} empty="No email yet." rows={[[fmt(t.sent), [...t.to, ...t.cc].join(', '), `${t.no} ${back ? 'returned' : 'submitted'}, ${t.items.length} ${t.items.length === 1 ? 'document' : 'documents'}`]]} /><p className="hint">Example of the record the live system would keep. This preview sends no email.</p></div> : <div role="tabpanel">
+      <div className="sheet"><div><Row label="Subject">{t.subject}</Row><Row label="From">{t.from}</Row><Row label="To">{t.to.map(x => <span className="line" key={x}>{x}</span>)}</Row>{t.cc.length > 0 && <Row label="CC">{t.cc.map(x => <span className="line" key={x}>{x}</span>)}</Row>}</div>
+        <div><Row label="PO no.">{t.discipline}</Row><Row label="Send date">{fmt(t.sent)}</Row><Row label="Due date">{fmt(t.due)}</Row><Row label="Type">{t.type}</Row>{other && <Row label="In reply to">{link(other.no)}</Row>}</div></div>
+      <h2>{back ? 'Files returned by the contractor' : 'Files submitted by the vendor'}</h2>
+      <Table heads={['Document no.', 'Document title', 'Rev', 'Status', back ? 'Code' : 'Remark', 'File name']} empty="No documents." rows={t.items.map(i => [<b className="docno">{i.docNo}</b>, i.title, i.rev, i.purpose, back ? <CodeTag v={i.remark} /> : i.remark, i.file])} />
+      {!back && <><h2>Files returned by the contractor</h2><Table heads={['Document no.', 'Code', 'Comment', 'File name', 'Return no.']} empty="The contractor has not returned these documents yet." rows={returned.map(({ d, r }) => [<b className="docno">{d.no}</b>, <CodeTag v={r.code} />, r.comment, r.returnFile, link(r.returnNo)])} /></>}
+      <h2>Message</h2><div className="message" dangerouslySetInnerHTML={{ __html: t.body || '<p>No message.</p>' }} />
+      {t.attachments.length > 0 && <><h2>Attachments</h2><div className="people">{t.attachments.map(a => <span key={a}>{a}</span>)}</div></>}
+    </div>}
   </>
 }
 
 export function TransmittalScreen({ id }: { id: string }) {
   const t = useStore().trns.find(x => x.id === id)
-  if (!t) return <><h1>Transmittal not found</h1><p>It may have been deleted, or the sample data was reset when the page reloaded.</p><p><A to="/home">Back to My task</A></p></>
-  return t.status === 'Draft' ? <Draft key={id} t={t} /> : <Sent t={t} />
+  if (!t) return <><h1>Transmittal not found</h1><p>It may have been deleted, or the sample data was reset when the page reloaded.</p><p><A to="/home">Back to the dashboard</A></p></>
+  return t.status === 'Draft' ? <Draft key={id} t={t} /> : <Sent key={id} t={t} />
 }
