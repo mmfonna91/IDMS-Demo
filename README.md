@@ -20,7 +20,10 @@ Perlu Node.js 22.18 atau lebih baru.
 - `public/`: logo. Tulisan MiCE berasal dari Company Profile 2026; tulisan Enjinering disusun sendiri. Ganti dengan file logo resmi jika ada.
 
 ## Yang harus dipastikan sebelum menjadi sistem nyata
-- Kode review diatur per proyek di layar Review codes. Arti dan akibat tiap kode contoh belum dikonfirmasi.
+- Kode review, lama review client, jarak target resubmit dari tanggal terima terakhir, dan jarak reminder diatur per proyek di layar Project settings. Angka awalnya contoh.
+- Reminder hanya tampil di dalam aplikasi. Reminder lewat email perlu server.
+- Impor document list (`lib/import.ts`) membaca .xlsx dan .csv di browser. Hasilnya belum disimpan.
+- Arti dan akibat tiap kode contoh belum dikonfirmasi.
 - Tenggat review awal 14 hari dan pola nomor transmittal (termasuk kode CST-CLT) adalah asumsi.
 - Isi pesan disimpan sebagai HTML. Server harus membersihkannya sebelum disimpan atau ditampilkan ke pengguna lain.
 - Aturan di `lib/model.ts` juga harus diperiksa di server.

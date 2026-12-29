@@ -1,4 +1,4 @@
-import { addDays, DISCIPLINES, DOCON, draft, ME, PROJECTS, subjectFor, today, VIEW, type Doc, type Item, type Project, type Purpose, type State, type Transmittal } from './model.ts'
+import { addDays, DISCIPLINES, DOCON, draft, ME, PROJECTS, subjectFor, target, today, VIEW, type Doc, type Item, type Project, type Purpose, type State, type Transmittal } from './model.ts'
 
 /** Invented data. Replace this module with API calls when the server exists. */
 const TITLES: Record<string, string[]> = {
@@ -64,12 +64,12 @@ export function sampleState(project: Project): State {
     trns.push({ ...base, id: `t${trns.length + 1}`, no, dir: 'Consultant to client', subject: subjectFor(project, b.d), from: ME, to: [lead], sent, due, status: 'Sent', items, body: '<p>Dear all,</p><p>Please find the attached documents for your review.</p>' })
     const byReply = new Map<number, number[]>()
     b.rows.forEach((x, i) => { if (x.reply) byReply.set(x.reply, [...(byReply.get(x.reply) || []), i]) })
-    b.rows.forEach((x, i) => { const it = items[i]; x.doc.revs.unshift({ transmittal: no, prevDue: x.doc.revs[0]?.nextDue || x.doc.plan, sent, rev: it.rev, purpose: it.purpose, due, file: it.file }) });
+    b.rows.forEach((x, i) => { const it = items[i]; x.doc.revs.unshift({ transmittal: no, prevDue: x.doc.revs[0]?.responded ? addDays(x.doc.revs[0].responded, project.resubmitDays) : x.doc.plan, sent, rev: it.rev, purpose: it.purpose, due, file: it.file }) });
     [...byReply].sort((a, z) => a[0] - z[0]).forEach(([after, idx], k) => {
-      const returnNo = `${no}-RETURN-${String(k + 1).padStart(3, '0')}`, responded = addDays(sent, after), nextDue = addDays(responded, 14)
+      const returnNo = `${no}-RETURN-${String(k + 1).padStart(3, '0')}`, responded = addDays(sent, after), nextDue = addDays(responded, project.resubmitDays)
       const back = idx.map(i => {
-        const { doc, code: at } = b.rows[i], r = doc.revs[0], { code, closes } = project.codes[at!]
-        Object.assign(r, { responded, returnNo, code, nextDue: closes ? undefined : nextDue, comment: COMMENT[at!], returnFile: r.file.replace('.pdf', `_${code}.pdf`) })
+        const { doc, code: at } = b.rows[i], r = doc.revs[0], { code } = project.codes[at!]
+        Object.assign(r, { responded, returnNo, code, comment: COMMENT[at!], returnFile: r.file.replace('.pdf', `_${code}.pdf`) })
         return { ...items[i], file: r.returnFile!, remark: code }
       })
       trns.push({ ...base, id: `t${trns.length + 1}`, no: returnNo, dir: 'Client to consultant', subject: `${subjectFor(project, b.d)} (return)`, from: lead, to: [ME], sent: responded, due: nextDue, status: 'FYI', items: back, body: '<p>Dear MiCE team,</p><p>The reviewed documents are returned with their review codes. Please act on the comments by the due date.</p>' })
@@ -80,10 +80,10 @@ export function sampleState(project: Project): State {
 }
 
 /** Valid names plus one invalid one, so the upload checks can be tried without real files. */
-export function sampleFiles(docs: Doc[], discipline: string, waiting: Item[] = []): string[] {
+export function sampleFiles({ docs, project }: Pick<State, 'docs' | 'project'>, discipline: string, waiting: Item[] = []): string[] {
   const name = (d: Doc, i?: Item) => `${d.no}_${i?.rev || `${d.revs.length}A`}_${i?.purpose || (d.revs.length > 1 ? 'IFC' : 'IFI')}.pdf`
   if (waiting.length) return waiting.map(i => name(docs.find(d => d.no === i.docNo)!, i))
-  const open = docs.filter(d => d.revs[0]?.code && d.revs[0].nextDue && (!discipline || d.discipline === discipline))
+  const open = docs.filter(d => d.revs.length && target(d, project) && (!discipline || d.discipline === discipline))
   const picked = discipline ? open.slice(0, 2) : open.filter((d, i) => open.findIndex(x => x.discipline === d.discipline) === i || i % 3 === 0)
   return [...picked.map(d => name(d)), 'Datasheet final (2).pdf']
 }

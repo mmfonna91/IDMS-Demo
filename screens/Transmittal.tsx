@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { DataTable, type Col } from '@/components/DataTable.tsx'
 import { CodeTag, Dialog, DropFiles, Editor, Rejected, Tag } from '@/components/bits.tsx'
-import { DOCON, draft, fmt, ME, readFileName, sendDraft, subjectFor, today, type Doc, type Item, type Transmittal } from '@/lib/model.ts'
+import { DOCON, draft, fmt, ME, readFileName, sendDraft, subjectFor, target, today, type Doc, type Project, type Item, type Transmittal } from '@/lib/model.ts'
 import { CONTACTS, PO_LIST, sampleFiles } from '@/lib/sample.ts'
 import { A, useNav, useStore } from '@/lib/store.tsx'
 
@@ -14,10 +14,10 @@ const PO_COLS: Col<typeof PO_LIST[number]>[] = [
 const PEOPLE: Col<typeof CONTACTS[number]>[] = [
   { key: 'e', label: 'User name', width: 230, get: c => c.email }, { key: 'r', label: 'Job title', get: c => c.role }, { key: 'd', label: 'Discipline', width: 150, get: c => c.discipline },
 ]
-const VD: Col<Doc>[] = [
+const documentCols = (p: Project): Col<Doc>[] => [
   { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b>{d.no}</b> }, { key: 't', label: 'Document title', width: 220, get: d => d.title },
   { key: 'r', label: 'Rev', get: d => d.revs[0]?.rev || '' }, { key: 's', label: 'Status', get: d => d.revs[0]?.purpose || '' }, { key: 'c', label: 'Code', get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} /> },
-  { key: 'm', label: 'Client comment', width: 220, get: d => d.revs[0]?.comment || '' }, { key: 'u', label: 'Due date', width: 110, get: d => fmt(d.revs[0]?.nextDue || (d.revs.length ? '' : d.plan)) },
+  { key: 'm', label: 'Client comment', width: 220, get: d => d.revs[0]?.comment || '' }, { key: 'u', label: 'Target submit', width: 110, get: d => fmt(target(d, p)), sort: d => target(d, p) || '9' },
 ]
 
 function Header({ t, edit, errors }: { t: Transmittal; edit: (p: Partial<Transmittal>) => void; errors: Record<string, string> }) {
@@ -96,7 +96,7 @@ export function NewTransmittal() {
 }
 
 function Draft({ t }: { t: Transmittal }) {
-  const { docs, set } = useStore()
+  const { docs, project, set } = useStore()
   const [tab, setTab] = useState<'doc' | 'body' | 'log'>('doc'), [errors, setErrors] = useState<Record<string, string>>({}), [bad, setBad] = useState<string[]>([]), [vd, setVd] = useState(false)
   const att = useRef<HTMLInputElement>(null)
   const edit = (p: Partial<Transmittal>) => { setErrors(e => drop(e, p)); set(s => ({ ...s, trns: s.trns.map(x => x.id === t.id ? { ...x, ...p } : x) })) }
@@ -117,7 +117,7 @@ function Draft({ t }: { t: Transmittal }) {
       <div className="bar"><button onClick={() => att.current!.click()}>Add attachment</button><input ref={att} type="file" multiple hidden onChange={e => { edit({ attachments: [...new Set([...t.attachments, ...[...e.target.files!].map(f => f.name)])] }); e.target.value = '' }} /></div>
       <div className="people">{t.attachments.map(a => <span key={a}>{a}<button aria-label={`Remove ${a}`} onClick={() => edit({ attachments: t.attachments.filter(x => x !== a) })}>×</button></span>)}</div></div>
     : <div role="tabpanel">
-      <DropFiles add={add}><button onClick={() => setVd(true)}>Show document list</button><button onClick={() => add(sampleFiles(docs, t.discipline, t.items.filter(i => !i.file)))}>Try sample files</button></DropFiles>
+      <DropFiles add={f => add(f.map(x => x.name))}><button onClick={() => setVd(true)}>Show document list</button><button onClick={() => add(sampleFiles({ docs, project }, t.discipline, t.items.filter(i => !i.file)))}>Try sample files</button></DropFiles>
       <Rejected list={bad} />
       {errors.items && <p className="err" role="alert">{errors.items}</p>}
       <div className="grid"><div className="scroll"><table><thead><tr>{['File name', 'Document no.', 'Document title', 'Rev', 'Status', 'Due date', 'Remark', ''].map((h, i) => <th key={i}>{h || <span className="sr">Remove</span>}</th>)}</tr></thead>
@@ -127,7 +127,7 @@ function Draft({ t }: { t: Transmittal }) {
           <td><button onClick={() => edit({ items: t.items.filter(x => x !== i) })} aria-label={`Remove ${i.docNo}`}>Remove</button></td></tr>)}
           {!t.items.length && <tr><td className="none" colSpan={8}>No documents added yet.</td></tr>}</tbody></table></div></div>
     </div>}
-    <Dialog title={`Document list, ${t.discipline}`} open={vd} onClose={() => setVd(false)}><DataTable id="vd" cols={VD} rows={vdRows} rowKey={d => d.no} pageSize={8} /></Dialog>
+    <Dialog title={`Document list, ${t.discipline}`} open={vd} onClose={() => setVd(false)}><DataTable id="vd" cols={documentCols(project)} rows={vdRows} rowKey={d => d.no} pageSize={8} /></Dialog>
   </>
 }
 

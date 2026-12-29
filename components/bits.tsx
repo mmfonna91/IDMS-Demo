@@ -9,7 +9,7 @@ export function Logo() {
   return <span className="logo"><img src={asset('mice-enjinering.png')} alt="MiCE Enjinering" /></span>
 }
 
-export const Late = ({ v }: { v: string }) => v ? <span className={v.startsWith('Delay') ? 'late' : 'ontime'}>{v}</span> : null
+export const Late = ({ v }: { v: string }) => v ? <span className={v.startsWith('Delay') ? 'late' : v.startsWith('Due') ? 'soon' : 'ontime'}>{v}</span> : null
 export const Tag = ({ v }: { v: string }) => <span className={`tag ${v.toLowerCase().replace(/ /g, '-')}`}>{v}</span>
 
 /** A review code in the colour of its effect, with its meaning on hover. */
@@ -28,13 +28,13 @@ export function Menu({ label, className = '', stay, children }: { label: ReactNo
   return <details className={`menu ${className}`} ref={ref}><summary>{label}</summary><div onClick={() => { if (!stay) ref.current!.open = false }}>{children}</div></details>
 }
 
-/** Takes file names by drop or by choosing. The files themselves are not read. */
-export function DropFiles({ add, children }: { add: (names: string[]) => void; children?: ReactNode }) {
+/** Takes files by drop or by choosing. */
+export function DropFiles({ add, children, accept = '.pdf,.zip', hint }: { add: (files: File[]) => void; children?: ReactNode; accept?: string; hint?: ReactNode }) {
   const file = useRef<HTMLInputElement>(null), [over, setOver] = useState(false)
-  return <div className={`drop${over ? ' over' : ''}`} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files].map(f => f.name)) }}>
-    <p>Drop files here, named <b>DOCNO_REV_STATUS.pdf</b> or <b>DOCNO_REV_STATUS.zip</b></p>
+  return <div className={`drop${over ? ' over' : ''}`} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); add([...e.dataTransfer.files]) }}>
+    <p>{hint || <>Drop files here, named <b>DOCNO_REV_STATUS.pdf</b> or <b>DOCNO_REV_STATUS.zip</b></>}</p>
     <div className="bar"><button onClick={() => file.current!.click()}>Choose files</button>{children}</div>
-    <input ref={file} type="file" multiple hidden accept=".pdf,.zip" onChange={e => { add([...e.target.files!].map(f => f.name)); e.target.value = '' }} />
+    <input ref={file} type="file" multiple hidden accept={accept} onChange={e => { add([...e.target.files!]); e.target.value = '' }} />
   </div>
 }
 export const Rejected = ({ list }: { list: string[] }) => list.length ? <div className="bad" role="alert"><b>{list.length === 1 ? 'One file was not added' : `${list.length} files were not added`}</b><ul>{list.map(b => <li key={b}>{b}</li>)}</ul></div> : null

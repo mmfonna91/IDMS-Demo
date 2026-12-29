@@ -2,7 +2,9 @@
 import { useMemo, useState } from 'react'
 import { arrange, DataTable, type Col } from '@/components/DataTable.tsx'
 import { CodeTag, Dialog, DropFiles, Late, Menu, Rejected, Tag } from '@/components/bits.tsx'
-import { addDays, addDrafts, delay, DISCIPLINES, docState, fmt, isLate, nextItem, PURPOSES, readFileName, today, VIEW, type Doc, type DocState, type Item, type ReviewCode, type Revision, type View } from '@/lib/model.ts'
+import { addDays, addDrafts, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLate, nextItem, PURPOSES, readFileName, reminders, target, today, VIEW, type Doc, type DocState, type Item, type Project, type Revision, type View } from '@/lib/model.ts'
+import { Dates } from '@/screens/Dates.tsx'
+import { ImportList } from '@/screens/Import.tsx'
 import { leadOf, sampleFiles } from '@/lib/sample.ts'
 import { A, useNav, useStore } from '@/lib/store.tsx'
 import { download, workbook } from '@/lib/xlsx.ts'
@@ -31,28 +33,28 @@ function Revisions({ doc }: { doc: Doc }) {
       { key: 'rf', label: 'Client file', width: 250, get: r => r.returnFile || '', wide: true },
     ]
   }, [trns])
-  return <><p>{doc.title}</p><DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></>
+  return <><p>{doc.title}</p><Dates key={`${doc.no}|${doc.revs.length}`} doc={doc} /><h3>Revisions</h3><DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></>
 }
 
-const columns = (codes: ReviewCode[]): Col<Doc>[] => {
-  const state = (d: Doc) => docState(d, codes), resubmit = (d: Doc) => state(d) === 'Open consultant' ? delay(d.revs[0].nextDue) : ''
+const columns = (p: Project): Col<Doc>[] => {
+  const { codes } = p, state = (d: Doc) => docState(d, codes), left = (d: Doc) => dueText(target(d, p), p)
   return [
     { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
     { key: 'title', label: 'Document title', width: 290, get: d => d.title },
     { key: 'state', label: 'Position', width: 140, get: state, cell: d => <Tag v={state(d)} />, options: STATES },
     { key: 'code', label: 'Code', width: 84, get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} />, options: codes.map(c => c.code) },
-    { key: 'next', label: 'Resubmit due', width: 118, get: d => fmt(d.revs[0]?.nextDue), sort: d => d.revs[0]?.nextDue || '9999' },
-    { key: 'dv', label: 'Resubmission', width: 116, get: resubmit, cell: d => <Late v={resubmit(d)} />, sort: d => days(resubmit(d)) },
+    { key: 'resp', label: 'Last received', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '' },
+    { key: 'next', label: 'Target submit', width: 118, get: d => fmt(target(d, p)), sort: d => target(d, p) || '9999' },
+    { key: 'dv', label: 'Reminder', width: 112, get: left, cell: d => <Late v={left(d)} />, sort: d => target(d, p) ? daysBetween(today(), target(d, p)) : 99999 },
     { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || '' },
     { key: 'purpose', label: 'Status', width: 84, get: d => d.revs[0]?.purpose || '', options: PURPOSES },
     { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
     { key: 'trn', label: 'Transmittal no.', width: 200, get: d => d.revs[0]?.transmittal || '', wide: true },
-    { key: 'plan', label: 'Plan date', width: 112, get: d => fmt(d.plan), sort: d => d.plan, wide: true },
+    { key: 'plan', label: 'First plan', width: 112, get: d => fmt(d.plan), sort: d => d.plan, wide: true },
     { key: 'sent', label: 'Send date', width: 112, get: d => fmt(d.revs[0]?.sent), sort: d => d.revs[0]?.sent || '' },
     { key: 'ds', label: 'Submission', width: 108, get: submit, cell: d => <Late v={submit(d)} />, sort: d => days(submit(d)), wide: true },
     { key: 'due', label: 'Review due', width: 112, get: d => fmt(d.revs[0]?.due), sort: d => d.revs[0]?.due || '' },
     { key: 'dr', label: 'Review', width: 104, get: d => review(d.revs[0]), cell: d => <Late v={review(d.revs[0])} />, sort: d => days(review(d.revs[0])) },
-    { key: 'resp', label: 'Respond date', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '', wide: true },
     { key: 'com', label: 'Client comment', width: 300, get: d => d.revs[0]?.comment || '', wide: true },
     { key: 'vr', label: 'Consultant response', width: 180, get: d => d.revs[0]?.response || '', wide: true },
     { key: 'vno', label: 'Consultant doc no.', width: 128, get: d => d.ownNo, wide: true },
@@ -74,7 +76,7 @@ function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
   const by = (i: Item) => docs.find(d => d.no === i.docNo)!.discipline, pos = [...new Set(items.map(by))], close = () => { setItems([]); setBad([]); onClose() }
   return <Dialog title="Bulk submission" open={open} onClose={close} foot={<button className="main" disabled={!items.length} onClick={() => { set(s => addDrafts(s, items, leadOf).state); close(); go('/transmittals/drafts') }}>{pos.length > 1 ? `Create ${pos.length} drafts` : 'Create draft'}</button>}>
     <p>Add files for any discipline. They are sorted into one draft transmittal per discipline, which you check before sending.</p>
-    <DropFiles add={add}><button onClick={() => add(sampleFiles(docs, ''))}>Try sample files</button></DropFiles>
+    <DropFiles add={f => add(f.map(x => x.name))}><button onClick={() => add(sampleFiles({ docs, project }, ''))}>Try sample files</button></DropFiles>
     <Rejected list={bad} />
     {pos.map(p => <div key={p}><h3>{p}</h3><ul className="files">{items.filter(i => by(i) === p).map(i => <li key={i.docNo}><b>{i.file}</b><span>{i.title}</span><button aria-label={`Remove ${i.docNo}`} onClick={() => setItems(items.filter(x => x !== i))}>Remove</button></li>)}</ul></div>)}
   </Dialog>
@@ -82,10 +84,10 @@ function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 export function Documents() {
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
-  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(''), [bulk, setBulk] = useState(false), [name, setName] = useState('')
-  const cols = useMemo(() => columns(codes), [codes])
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(''), [bulk, setBulk] = useState(false), [name, setName] = useState(''), [list, setList] = useState(false), [note, setNote] = useState('')
+  const cols = useMemo(() => columns(project), [project])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
-  const base = useMemo(() => docs.filter(d => (!view.late || isLate(d, codes)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, codes, view.late, view.q])
+  const base = useMemo(() => (view.when === 'due' ? reminders({ docs, project }) : docs).filter(d => (view.when !== 'late' || isLate(d, project)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, project, view.when, view.q])
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
   const create = () => {
@@ -99,14 +101,16 @@ export function Documents() {
     <div className="head many"><h1>Document status</h1><div className="bar acts">
       <button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button>
       <button onClick={() => setBulk(true)}>Bulk submission</button>
+      <button onClick={() => setList(true)}>Import list</button>
       {canDownload && <button onClick={excel}>Excel download</button>}</div></div>
+    {note && <p className="note" role="status">{note} <button className="link" onClick={() => setNote('')}>Dismiss</button></p>}
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
-      const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, codes)).length
-      return <button key={s} aria-pressed={view.state === s} onClick={() => edit({ state: view.state === s ? '' : s })}><strong>{n.length}</strong><span>{s}</span>{!view.late && late > 0 && <small>{late} overdue</small>}</button>
+      const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, project)).length
+      return <button key={s} aria-pressed={view.state === s} onClick={() => edit({ state: view.state === s ? '' : s })}><strong>{n.length}</strong><span>{s}</span>{view.when !== 'late' && late > 0 && <small>{late} overdue</small>}</button>
     })}</div>
     <div className="bar tools2">
       <input id="doc-search" type="search" placeholder="Search number or title" aria-label="Search number or title" value={view.q} onChange={e => edit({ q: e.target.value })} />
-      <label className="toggle"><input id="late-only" type="checkbox" checked={view.late} onChange={e => edit({ late: e.target.checked })} /> Overdue only</label>
+      <label className="pickone">Show <select id="doc-when" value={view.when} onChange={e => edit({ when: e.target.value as View['when'] })}><option value="">All dates</option><option value="due">Reminders</option><option value="late">Overdue</option></select></label>
       <label className="pickone">Group by <select id="doc-group" value={view.group} onChange={e => edit({ group: e.target.value })}><option value="">None</option>{GROUPS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <Menu label="Columns" className="box" stay>{cols.slice(1).map(c => <label key={c.key}><input id={`col-${c.key}`} type="checkbox" checked={!view.hidden.includes(c.key)} onChange={e => edit({ hidden: e.target.checked ? view.hidden.filter(k => k !== c.key) : [...view.hidden, c.key] })} />{c.label}</label>)}</Menu>
       <Menu label={current ? `View: ${current}` : 'Views'} className="box" stay>
@@ -120,6 +124,7 @@ export function Documents() {
       checks={{ why: 'Still with the client', allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
     <p className="hint small">Documents still with the client cannot be selected for a new transmittal.</p>
     <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
+    <ImportList open={list} onClose={() => setList(false)} onDone={setNote} />
     <Bulk open={bulk} onClose={() => setBulk(false)} />
   </>
 }

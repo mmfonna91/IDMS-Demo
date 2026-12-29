@@ -26,5 +26,5 @@ function App({ initial }: { initial?: Data }) {
 }
 const hot = (window as any).claude?.hot
 hot?.snapshot?.(() => ({ state: latest }))
-const start = (d?: { state?: Data }) => { createRoot(document.getElementById('root')!).render(<App initial={d?.state?.projects && Object.values(d.state.projects).every(p => p.view && p.project.codes && p.project.client) ? d.state : undefined} />) }
+const start = (d?: { state?: Data }) => { createRoot(document.getElementById('root')!).render(<App initial={d?.state?.projects && Object.values(d.state.projects).every(p => p.view && p.project.codes && p.project.remindDays) ? d.state : undefined} />) }
 if (hot?.ready) hot.ready(start); else start(hot?.data)

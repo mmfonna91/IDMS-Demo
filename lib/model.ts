@@ -14,6 +14,7 @@ export interface Revision {
   responded?: string
   returnNo?: string
   code?: string
+  /** A target set by hand. Without it the target follows the last received date and the project's own number of days. */
   nextDue?: string
   comment?: string
   response?: string
@@ -74,12 +75,25 @@ export function docState(d: Doc, codes: ReviewCode[]): DocState {
   if (!r.code) return 'Open client'
   return codes.find(c => c.code === r.code)?.closes ? 'Ready for final' : 'Open consultant'
 }
-export function isLate(d: Doc, codes: ReviewCode[]): boolean {
-  const s = docState(d, codes), r = d.revs[0], t = today()
-  if (s === 'Not submitted') return t > d.plan
-  if (s === 'Open client') return t > r.due
-  if (s === 'Open consultant') return !!r.nextDue && t > r.nextDue
-  return false
+/** What MiCE must submit next: the first planned date, or after a return a date counted from the last received date. */
+export function target(d: Doc, p: Project): string {
+  const s = docState(d, p.codes), r = d.revs[0]
+  return s === 'Not submitted' ? d.plan : s === 'Open consultant' ? r.nextDue || addDays(r.responded!, p.resubmitDays) : ''
+}
+/** "Delay 3", "Due today", "Due in 5 days" inside the reminder period, "In 20 days" beyond it. */
+export function dueText(date: string, p: Project): string {
+  if (!date) return ''
+  const n = daysBetween(today(), date), days = `${n} ${n === 1 ? 'day' : 'days'}`
+  return n < 0 ? `Delay ${-n}` : !n ? 'Due today' : n <= p.remindDays ? `Due in ${days}` : `In ${days}`
+}
+/** Documents MiCE must submit now or soon, most urgent first. */
+export const reminders = ({ docs, project }: Pick<State, 'docs' | 'project'>): Doc[] => {
+  const until = addDays(today(), project.remindDays), t = (d: Doc) => target(d, project)
+  return docs.filter(d => t(d) && t(d) <= until).sort((a, b) => t(a) < t(b) ? -1 : t(a) > t(b) ? 1 : 0)
+}
+export function isLate(d: Doc, p: Project): boolean {
+  const s = docState(d, p.codes), t = today()
+  return s === 'Open client' ? t > d.revs[0].due : !!target(d, p) && t > target(d, p)
 }
 
 export const PURPOSES: Purpose[] = ['IFA', 'IFI', 'IFC']
@@ -98,15 +112,15 @@ export function readFileName(file: string, docs: Doc[], discipline: string, take
   return { item: { file, docNo: no, title: doc.title, rev, purpose } }
 }
 
-export interface Project { code: string; prefix: string; name: string; client: string; reviewDays: number; codes: ReviewCode[] }
+export interface Project { code: string; prefix: string; name: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[] }
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
 /** Invented projects. */
 export const PROJECTS: Project[] = [
-  { code: '24117', prefix: 'TB', name: 'Tanjung Baru Gas Engine Power Plant 60 MW', client: 'PT Contoh Energi', reviewDays: 14, codes: LETTERS },
-  { code: '25042', prefix: 'SR', name: 'Sungai Rimba Gas Processing Plant Upgrade', client: 'PT Contoh Gas', reviewDays: 14, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
-  { code: '25108', prefix: 'PK', name: 'Pulau Karang LNG Receiving Terminal', client: 'PT Contoh Terminal', reviewDays: 14, codes: codes(['1', 'Approved', true], ['2', 'Approved with comments', false], ['3', 'Not approved', false], ['4', 'For information', true]) },
-  { code: '26015', prefix: 'BM', name: 'Bukit Merah Substation 150 kV', client: 'PT Contoh Listrik', reviewDays: 14, codes: LETTERS },
+  { code: '24117', prefix: 'TB', name: 'Tanjung Baru Gas Engine Power Plant 60 MW', client: 'PT Contoh Energi', reviewDays: 14, resubmitDays: 14, remindDays: 7, codes: LETTERS },
+  { code: '25042', prefix: 'SR', name: 'Sungai Rimba Gas Processing Plant Upgrade', client: 'PT Contoh Gas', reviewDays: 14, resubmitDays: 10, remindDays: 7, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
+  { code: '25108', prefix: 'PK', name: 'Pulau Karang LNG Receiving Terminal', client: 'PT Contoh Terminal', reviewDays: 14, resubmitDays: 14, remindDays: 7, codes: codes(['1', 'Approved', true], ['2', 'Approved with comments', false], ['3', 'Not approved', false], ['4', 'For information', true]) },
+  { code: '26015', prefix: 'BM', name: 'Bukit Merah Substation 150 kV', client: 'PT Contoh Listrik', reviewDays: 14, resubmitDays: 14, remindDays: 7, codes: LETTERS },
 ]
 export const ME = 'docon@mice.example'
 export const DOCON = ['doc.control@client.example', 'doc.control2@client.example']
@@ -119,8 +133,8 @@ export const nextNumber = (project: Project, trns: Transmittal[], discipline: st
 }
 
 /** How the document table is shown. */
-export interface View { q: string; state: DocState | ''; late: boolean; f: Record<string, string>; sort?: { key: string; desc?: boolean }; group: string; hidden: string[]; size: number }
-export const VIEW: View = { q: '', state: '', late: false, f: {}, group: '', hidden: ['plan', 'resp', 'vr', 'vno', 'file', 'rf'], size: 20 }
+export interface View { q: string; state: DocState | ''; when: '' | 'late' | 'due'; f: Record<string, string>; sort?: { key: string; desc?: boolean }; group: string; hidden: string[]; size: number }
+export const VIEW: View = { q: '', state: '', when: '', f: {}, group: '', hidden: ['plan', 'ds', 'vr', 'vno', 'file', 'rf'], size: 20 }
 
 /** Everything that belongs to one project. */
 export interface State { project: Project; docs: Doc[]; trns: Transmittal[]; view: View; views: { name: string; view: View }[] }
@@ -152,8 +166,7 @@ export function sendDraft(s: State, id: string): State {
     docs: s.docs.map(d => {
       const i = t.items.find(x => x.docNo === d.no)
       if (!i) return d
-      const last = d.revs[0]
-      return { ...d, revs: [{ transmittal: no, prevDue: last?.nextDue || d.plan, sent, rev: i.rev, purpose: i.purpose, due: i.due, file: i.file }, ...d.revs] }
+      return { ...d, revs: [{ transmittal: no, prevDue: target(d, s.project), sent, rev: i.rev, purpose: i.purpose, due: i.due, file: i.file }, ...d.revs] }
     }),
   }
 }

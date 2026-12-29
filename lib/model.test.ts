@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, addDrafts, delay, docState, PROJECTS, nextItem, readFileName, sendDraft, today } from './model.ts'
+import { addDays, addDrafts, delay, docState, dueText, reminders, target, PROJECTS, nextItem, readFileName, sendDraft, today } from './model.ts'
+import { applyList, checkList, readDate, readList, sampleList, template } from './import.ts'
 import { workbook } from './xlsx.ts'
 import { sampleFiles, sampleState } from './sample.ts'
 
@@ -18,7 +19,7 @@ test('every sample project covers all document states and is consistent', () => 
     assert.equal(new Set(s.docs.map(d => docState(d, p.codes))).size, 4, p.code)
     assert.equal(new Set(s.docs.map(d => d.no)).size, s.docs.length)
     assert.equal(new Set(s.trns.map(t => t.no)).size, s.trns.length)
-    assert.ok(sampleFiles(s.docs, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
+    assert.ok(sampleFiles(s, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
     for (const t of s.trns) { assert.ok(t.sent <= today(), `${t.no} is dated in the future`); assert.ok(!t.no || t.no.startsWith(p.code)) }
     for (const d of s.docs) for (const r of d.revs) assert.ok(s.trns.some(t => t.no === r.transmittal))
   }
@@ -34,7 +35,7 @@ test('file names are checked against the format and the document list', () => {
   assert.ok('item' in readFileName(`${d.no.toLowerCase()}_9a_ifc.ZIP`, s.docs, 'Instrument', []))
 })
 test('sending a draft numbers it once and opens a new revision', () => {
-  const [f] = sampleFiles(s.docs, 'Instrument')
+  const [f] = sampleFiles(s, 'Instrument')
   const r = readFileName(f, s.docs, 'Instrument', [])
   assert.ok('item' in r)
   const st = { ...s, trns: s.trns.map(t => t.id === 'draft1' ? { ...t, items: [{ ...r.item, due: addDays(today(), 14), remark: '' }] } : t) }
@@ -56,9 +57,40 @@ test('bulk items become one draft per discipline', () => {
   assert.deepEqual(ids.map(id => state.trns.find(t => t.id === id)!.items.length), [2, 1])
 })
 test('bulk sample files are valid except the last', () => {
-  for (const p of PROJECTS) { const { docs } = sampleState(p); assert.deepEqual(sampleFiles(docs, '').map(f => 'item' in readFileName(f, docs, '', [])).filter(x => !x).length, 1) }
+  for (const p of PROJECTS) { const { docs } = sampleState(p); assert.deepEqual(sampleFiles({ docs, project: p }, '').map(f => 'item' in readFileName(f, docs, '', [])).filter(x => !x).length, 1) }
 })
 test('the workbook is a zip and escapes markup', () => {
   const text = new TextDecoder().decode(workbook('Documents', [['A<b>&"', 'x']]))
   assert.ok(text.startsWith('PK')); assert.ok(text.includes('A&lt;b&gt;&amp;'))
+})
+test('the target follows the plan first and the last received date afterwards', () => {
+  const p = { ...s.project, resubmitDays: 10, remindDays: 7 }, first = s.docs.find(d => !d.revs.length)!, back = s.docs.find(d => docState(d, p.codes) === 'Open consultant')!
+  assert.equal(target(first, p), first.plan)
+  assert.equal(target(back, p), addDays(back.revs[0].responded!, 10))
+  assert.equal(target({ ...back, revs: [{ ...back.revs[0], nextDue: '2030-01-02' }] }, p), '2030-01-02')
+  assert.equal(target(s.docs.find(d => docState(d, p.codes) === 'Ready for final')!, p), '')
+  assert.deepEqual([-1, 0, 1, 7, 8].map(n => dueText(addDays(today(), n), p)), ['Delay 1', 'Due today', 'Due in 1 day', 'Due in 7 days', 'In 8 days'])
+  const docs = [8, 7, -3].map((n, i) => ({ ...first, no: `X${i}`, plan: addDays(today(), n) }))
+  assert.deepEqual(reminders({ docs, project: p }).map(d => d.no), ['X2', 'X1'])
+})
+test('list dates are read day first, from text or from Excel', () => {
+  for (const x of ['46037', '15-Jan-2026', '15/01/2026', '2026-01-15', '15 January 2026', '46037.5']) assert.equal(readDate(x), '2026-01-15', x)
+  assert.equal(readDate('17-Agu-2026'), '2026-08-17')
+  for (const x of ['', '31/02/2026', '01/15/2026', 'soon', '15-Xyz-2026', '12']) assert.equal(readDate(x), '', x)
+})
+test('an imported list adds, updates and refuses rows', async () => {
+  const r = checkList(await readList('a.xlsx', sampleList(s.project, s.docs)), s.docs)
+  assert.ok('rows' in r)
+  assert.deepEqual(r.rows.map(x => x.result), ['New', 'New', 'New', 'New', 'Update', 'Error', 'Error'])
+  const out = applyList(s, r.rows)
+  assert.equal(out.docs.length, s.docs.length + 4)
+  assert.equal(out.docs.find(d => d.no === r.rows[4].no)!.plan, addDays(today(), 5))
+  const again = checkList(await readList('a.xlsx', sampleList(s.project, s.docs)), out.docs)
+  assert.ok('rows' in again && again.rows.slice(0, 5).every(x => x.result === 'No change'))
+  const empty = checkList(await readList('t.xlsx', template()), s.docs)
+  assert.match('error' in empty ? empty.error : '', /no documents/)
+  const csv = checkList(await readList('a.csv', new TextEncoder().encode('\ufeffDocument no.;Document title;Discipline;First submission plan\r\nab-1;"Pump; ""A"" type";piping;15/01/2027\r\n')), s.docs)
+  assert.deepEqual('rows' in csv && [csv.rows[0].no, csv.rows[0].title, csv.rows[0].discipline, csv.rows[0].plan], ['AB-1', 'Pump; "A" type', 'Piping', '2027-01-15'])
+  const wrong = checkList([{ row: 1, cells: ['Document no.', 'Title'] }], s.docs)
+  assert.match('error' in wrong ? wrong.error : '', /Discipline, First submission plan/)
 })
