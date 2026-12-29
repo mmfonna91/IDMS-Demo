@@ -1,19 +1,60 @@
 import { addDays, DISCIPLINES, DOCON, draft, ME, PROJECTS, subjectFor, target, today, VIEW, type Doc, type Item, type Project, type Purpose, type State, type Transmittal } from './model.ts'
 
-/** Invented data. Replace this module with API calls when the server exists. */
-const TITLES: Record<string, string[]> = {
-  Process: ['Process flow diagram, fuel gas system', 'P&ID, fuel gas metering skid', 'P&ID, lube oil system', 'P&ID, cooling water system', 'Heat and mass balance', 'Line list', 'Process datasheet, fuel gas filter', 'Operating philosophy', 'Relief load summary', 'Utility consumption list'],
-  Instrument: ['Datasheet for pressure regulator valve', 'Datasheet for on-off valve', 'Datasheet for pressure safety valve', 'Datasheet for pressure gauge', 'Datasheet for pressure transmitter', 'Datasheet for flow transmitter', 'Datasheet for level transmitter', 'Datasheet for temperature gauge', 'Instrument index', 'Instrument hook-up drawing', 'Cable schedule, instrument'],
-  'Mechanical rotating': ['Datasheet for lube oil pump', 'Datasheet for cooling water pump', 'Datasheet for air compressor', 'General arrangement, compressor skid', 'Performance curve, cooling water pump', 'Vibration test procedure', 'Specification for centrifugal pump', 'Lubricant schedule'],
-  'Mechanical static': ['Calculation for lube oil storage tank', 'General arrangement, air receiver', 'Datasheet for heat exchanger', 'Nozzle load calculation', 'Welding procedure specification', 'Hydrotest procedure'],
-  Electrical: ['Single line diagram, 11 kV', 'Cable sizing calculation', 'Datasheet for motor control centre', 'Earthing layout', 'Lighting layout', 'Load list'],
-  Piping: ['Plot plan', 'Piping general arrangement, engine hall', 'Isometric drawings, fuel gas', 'Pipe support standard', 'Stress analysis report'],
+/** Invented documents that fit each project's scope. Replace this module with API calls when the server exists. */
+const TITLES: Record<string, Record<string, string[]>> = {
+  DEMO1: {
+    Process: ['Process flow diagram, fuel gas system', 'P&ID, fuel gas metering skid', 'P&ID, lube oil system', 'P&ID, cooling water system', 'Heat and mass balance', 'Line list', 'Process datasheet, fuel gas filter', 'Operating philosophy', 'Utility consumption list'],
+    'Mechanical rotating': ['Datasheet for lube oil pump', 'Datasheet for cooling water pump', 'Datasheet for starting air compressor', 'General arrangement, gas engine generator', 'Specification for centrifugal pump', 'Vibration test procedure'],
+    'Mechanical static': ['Calculation for lube oil storage tank', 'General arrangement, exhaust stack', 'Datasheet for radiator cooler', 'Datasheet for starting air receiver'],
+    Piping: ['Plot plan', 'Piping general arrangement, engine hall', 'Isometric drawings, fuel gas', 'Pipe support standard', 'Stress analysis report, exhaust gas duct', 'Piping material specification'],
+    Instrument: ['Instrument index', 'Datasheet for pressure regulator valve', 'Datasheet for pressure transmitter', 'Datasheet for flow transmitter', 'Datasheet for temperature gauge', 'Instrument hook-up drawing', 'Control system architecture diagram', 'Cause and effect diagram', 'Cable schedule, instrument'],
+  },
+  DEMO2: {
+    Process: ['Process flow diagram, gas engine auxiliaries', 'P&ID, fuel gas treatment', 'P&ID, lube oil transfer', 'P&ID, engine cooling water', 'P&ID, compressed air system', 'Heat and mass balance', 'Line list', 'Operating philosophy'],
+    'Mechanical rotating': ['General arrangement, gas engine 1 to 4', 'Datasheet for lube oil transfer pump', 'Datasheet for cooling water pump', 'Datasheet for instrument air compressor', 'Pump head calculation', 'Specification for rotating equipment'],
+    'Mechanical static': ['Datasheet for lube oil tank', 'Datasheet for exhaust gas silencer', 'Tank thickness calculation', 'General arrangement, ventilation system'],
+    Instrument: ['Instrument index', 'Datasheet for control valve', 'Datasheet for gas detector', 'Datasheet for level transmitter', 'Loop diagram, fuel gas', 'Instrument location layout', 'Input and output list'],
+    Commissioning: ['Commissioning plan', 'Test procedure, fuel gas system', 'Test procedure, lube oil flushing', 'Test procedure, engine first start', 'Test procedure, reliability run'],
+  },
+  DEMO3: {
+    Process: ['Process flow diagram, produced water system', 'P&ID, produced water degassing', 'P&ID, produced water transfer pump', 'P&ID, tie-in to existing header', 'Mass balance, future water rate', 'Hydraulic calculation, transfer line', 'Process design basis', 'Control narrative', 'Relief load calculation'],
+    'Mechanical rotating': ['Datasheet for produced water transfer pump', 'General arrangement, pump skid', 'Specification for water injection pump'],
+    'Mechanical static': ['Datasheet for degassing vessel', 'Vessel thickness calculation', 'General arrangement, produced water tank', 'Nozzle load calculation'],
+    Piping: ['Plot plan, produced water area', 'Tie-in list', 'Isometric drawings, produced water', 'Stress analysis report, transfer line', 'Pipe support standard'],
+    Instrument: ['Instrument index', 'Datasheet for level transmitter', 'Datasheet for on-off valve', 'Datasheet for flow meter', 'Cause and effect diagram', 'Cable schedule, instrument'],
+    Electrical: ['Single line diagram, pump supply', 'Load list', 'Cable sizing calculation', 'Hazardous area layout'],
+  },
+  DEMO4: {
+    Process: ['Process flow diagram, regasification', 'P&ID, LNG feed pump', 'P&ID, LNG vaporizer', 'P&ID, boil-off gas handling', 'P&ID, gas metering and send-out', 'Heat and mass balance', 'Relief and blowdown philosophy', 'Line list'],
+    'Mechanical static': ['Datasheet for LNG vaporizer', 'Datasheet for boil-off gas heater', 'Datasheet for LNG buffer tank', 'General arrangement, regasification skid'],
+    Piping: ['Plot plan, regasification area', 'Piping material specification, cryogenic', 'Isometric drawings, LNG line', 'Stress analysis report, cryogenic line', 'Pipe support standard, cold service'],
+    Instrument: ['Instrument index', 'Datasheet for cryogenic control valve', 'Datasheet for gas detector', 'Datasheet for custody flow meter', 'Emergency shutdown logic diagram', 'Control system architecture diagram'],
+    Electrical: ['Single line diagram, 400 V', 'Load list', 'Earthing and lightning protection layout', 'Hazardous area layout'],
+    'Fire protection': ['Fire protection philosophy', 'P&ID, firewater system', 'Firewater demand calculation', 'Fire and gas detector layout'],
+  },
+  DEMO5: {
+    Process: ['Process flow diagram, liquefaction', 'P&ID, feed gas pretreatment', 'P&ID, refrigerant cycle', 'P&ID, LNG storage and loading', 'Heat and mass balance', 'Line list', 'Operating philosophy'],
+    'Mechanical rotating': ['Reconditioning specification, refrigerant compressor', 'Datasheet for LNG loading pump', 'Inspection report, relocated compressor'],
+    'Mechanical static': ['Reconditioning specification, cold box', 'Datasheet for feed gas filter', 'Remaining life calculation, existing vessel', 'General arrangement, LNG storage tank'],
+    Piping: ['Plot plan, relocated plant', 'Tie-in list', 'Isometric drawings, feed gas', 'Piping general arrangement, loading bay'],
+    Instrument: ['Instrument index', 'Replacement list, existing instruments', 'Datasheet for temperature transmitter', 'Datasheet for on-off valve', 'Cause and effect diagram'],
+    'Civil and structural': ['Foundation layout, cold box', 'Foundation calculation, compressor', 'Structural refurbishment drawing, pipe rack', 'Steel structure specification'],
+  },
+  DEMO6: {
+    'Civil and structural': ['Foundation layout, substation 1', 'Pile and foundation calculation, substation 1', 'Steel structure drawing, substation 2', 'Reinforced concrete drawing, transformer yard', 'Fire wall drawing, transformer yard', 'Floor plan, service building 3', 'Elevation drawing, service building 3', 'Road and drainage layout', 'Structural design basis'],
+    Electrical: ['Single line diagram, substation 1', 'Switchgear room layout', 'Cable tray layout, substation 1', 'Cable sizing calculation', 'Earthing layout, transformer yard', 'Lighting layout, service building 3', 'Load list, service buildings'],
+    'Mechanical static': ['Air conditioning load calculation', 'Air conditioning duct layout, substation 1', 'Datasheet for air handling unit'],
+    Piping: ['Plumbing layout, service building 3', 'P&ID, potable water', 'Sanitary drainage layout'],
+    Instrument: ['Fire alarm system diagram', 'Datasheet for smoke detector', 'Access control layout', 'CCTV layout', 'Telephone and data network diagram', 'Building management system interface list', 'Cable schedule, low current systems'],
+    'Fire protection': ['Fire protection philosophy', 'Clean agent calculation, switchgear room', 'Sprinkler layout, service building 3', 'Hydrant layout'],
+  },
 }
-const kind = (t: string) => t.startsWith('Datasheet') || t.includes('datasheet') ? 'DAT' : /P&ID|diagram|layout|arrangement|drawing|Plot|Isometric/.test(t) ? 'DWG' : /alculation|analysis|balance/.test(t) ? 'CAL' : /pecification|standard/.test(t) ? 'SPC' : 'DOC'
+const kind = (t: string) => t.startsWith('Datasheet') || t.includes('datasheet') ? 'DAT' : /P&ID|diagram|layout|arrangement|drawing|[Pp]lot|Isometric|Floor plan/.test(t) ? 'DWG' : /alculation|analysis|balance/.test(t) ? 'CAL' : /pecification|standard/.test(t) ? 'SPC' : 'DOC'
 /** By position in the project's code list: approved, with comments, revise, information. */
 const COMMENT = ['', 'Update the marked-up notes and resubmit.', 'Design basis does not match the latest process data. Revise and resubmit.', '']
 const REVIEWER: Record<string, string> = {
   Process: 'process.lead', Instrument: 'instrument.lead', 'Mechanical rotating': 'rotating.lead', 'Mechanical static': 'static.lead', Electrical: 'electrical.lead', Piping: 'piping.lead',
+  'Civil and structural': 'civil.lead', 'Fire protection': 'fire.lead', Commissioning: 'commissioning.lead',
 }
 export const CONTACTS = [
   ...Object.entries(REVIEWER).flatMap(([d, u]) => [
@@ -24,6 +65,11 @@ export const CONTACTS = [
   { email: 'project.manager@client.example', role: 'Project', discipline: 'Project' },
 ]
 export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, consultant: 'MiCE Enjinering', pics: [ME, 'engineer@mice.example'] }))
+/** Who is responsible for a new sample document. */
+const PIC: Record<string, string> = {
+  Process: 'process', Instrument: 'instrument', 'Mechanical rotating': 'mechanical', 'Mechanical static': 'mechanical', Electrical: 'electrical', Piping: 'mechanical',
+  'Civil and structural': 'civil', 'Fire protection': 'process', Commissioning: 'instrument',
+}
 export const leadOf = (discipline: string) => `${REVIEWER[discipline]}@client.example`
 
 export function sampleState(project: Project): State {
@@ -33,10 +79,10 @@ export function sampleState(project: Project): State {
   const batches = new Map<string, { d: string; day: number; rows: { doc: Doc; rev: number; code?: number; reply?: number }[] }>()
   const codes = [0, undefined, 1, 0, undefined, 2, 3, 0, 1, undefined, 0]
   let n = at * 3
-  for (const [d, titles] of Object.entries(TITLES)) titles.slice(0, titles.length - at).forEach((title, i) => {
+  for (const [d, titles] of Object.entries(TITLES[project.code])) titles.forEach((title, i) => {
     const doc: Doc = {
       no: `${project.prefix}-${DISCIPLINES[d]}-${kind(title)}-${String(i + 1).padStart(4, '0')}`,
-      ownNo: `MC-${1200 + n}`, title, discipline: d, plan: addDays(now, -150 + (i % 5) * 7), revs: [],
+      ownNo: `MC-${1200 + n}`, title, discipline: d, pic: PIC[d], plan: addDays(now, -150 + (i % 5) * 7), revs: [],
     }
     docs.push(doc)
     const last = codes[n % codes.length], rounds = n % 9 === 8 ? 0 : 1 + (n % 3)

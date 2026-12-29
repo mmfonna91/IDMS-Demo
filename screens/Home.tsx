@@ -1,25 +1,25 @@
 'use client'
 import { useState } from 'react'
 import { CodeTag, Late } from '@/components/bits.tsx'
-import { DISCIPLINES, docState, dueText, fmt, isLate, reminders, target, VIEW, type DocState, type View } from '@/lib/model.ts'
-import { A, useNav, useStore } from '@/lib/store.tsx'
+import { DISCIPLINES, docState, dueText, fmt, isLate, nameOf, reminders, target, VIEW, type DocState, type View } from '@/lib/model.ts'
+import { A, useNav, useStore, useUser } from '@/lib/store.tsx'
 
 const STATES: DocState[] = ['Ready for final', 'Open consultant', 'Open client', 'Not submitted']
 export const slug = (s: string) => s.toLowerCase().replace(/ /g, '-')
 
 export function Home() {
-  const { docs, trns, project, set } = useStore(), { go } = useNav(), { codes } = project
+  const { docs, trns, project, set } = useStore(), { go } = useNav(), user = useUser(), { docon } = user, { codes } = project
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null)
   const show = (v: Partial<View>) => { set(s => ({ ...s, view: { ...VIEW, ...v } })); go('/documents') }
   const rows = Object.keys(DISCIPLINES).map(d => { const list = docs.filter(x => x.discipline === d); return { d, total: list.length, n: STATES.map(s => list.filter(x => docState(x, codes) === s).length) } }).filter(r => r.total)
   const most = Math.max(...rows.map(r => r.total)), done = docs.filter(d => docState(d, codes) === 'Ready for final').length
-  const todo = reminders({ docs, project })
+  const todo = reminders({ docs, project }, user)
   const inbox = trns.filter(t => t.status === 'FYI').sort((a, b) => a.sent < b.sent ? 1 : -1)
   return <>
-    <div className="head"><h1>Dashboard</h1><A to="/transmittals/new" className="main">New transmittal</A></div>
-    <div className="states" role="group" aria-label="Documents by position">{STATES.map(s => {
+    <div className="head"><h1>Dashboard</h1>{docon && <A to="/transmittals/new" className="main">New transmittal</A>}</div>
+    <div className="states tiles" role="group" aria-label="Documents by position">{STATES.map(s => {
       const list = docs.filter(d => docState(d, codes) === s), late = list.filter(d => isLate(d, project)).length
-      return <button key={s} onClick={() => show({ state: s })}><strong>{list.length}</strong><span><i className={`key ${slug(s)}`} />{s}</span>{late > 0 && <small>{late} overdue</small>}</button>
+      return <button key={s} onClick={() => show({ state: s })}><span><i className={`key ${slug(s)}`} />{s}</span><strong>{list.length}</strong><small>{late > 0 && `${late} overdue`}</small></button>
     })}</div>
     <section className="chart" onMouseLeave={() => setTip(null)}>
       <h2>Document progress by discipline</h2>
@@ -29,11 +29,11 @@ export function Home() {
         onMouseMove={e => setTip({ x: e.clientX, y: e.clientY, text: `${STATES[i]}: ${n} of ${r.total}` })} onMouseLeave={() => setTip(null)} />)}<b>{r.total}</b></div></div>)}</div>
       {tip && <div className="tip" style={{ left: Math.min(tip.x + 14, innerWidth - 230), top: tip.y + 16 }}>{tip.text}</div>}
     </section>
-    <div className="two">
-      <section><div className="head"><h2>Reminders</h2><button className="link" onClick={() => show({ when: 'due', sort: { key: 'next' } })}>Show all {todo.length}</button></div>
-        <ul className="list">{todo.slice(0, 6).map(d => <li key={d.no}><button onClick={() => show({ q: d.no })}><b>{d.no}</b><span>{d.revs.length ? 'Resubmit' : 'First submission'}: {d.title}</span></button><CodeTag v={d.revs[0]?.code} /><span className="when">{fmt(target(d, project))}<Late v={dueText(target(d, project), project)} /></span></li>)}{!todo.length && <li>Nothing is due in the next {project.remindDays} days.</li>}</ul></section>
-      <section><div className="head"><h2>Latest returns</h2><A to="/transmittals/inbox">Show all {inbox.length}</A></div>
-        <ul className="list">{inbox.slice(0, 6).map(t => <li key={t.id}><button onClick={() => go(`/transmittals/${t.id}`)}><b>{t.no}</b><span>{t.discipline}, {t.items.length} {t.items.length === 1 ? 'document' : 'documents'}</span></button><span className="when">{fmt(t.sent)}</span></li>)}{!inbox.length && <li>No returns yet.</li>}</ul></section>
+    <div className={docon ? 'two' : undefined}>
+      <section><div className="head"><h2>{docon ? 'Reminders' : 'My reminders'}</h2><button className="link" onClick={() => show({ when: 'due', sort: { key: 'next' } })}>Show all {todo.length}</button></div>
+        <ul className="list">{todo.slice(0, 6).map(d => <li key={d.no}><button onClick={() => show({ q: d.no })}><b>{d.no}</b><span>{d.revs.length ? 'Resubmit' : 'First submission'}: {d.title}</span>{docon && <span>{nameOf(d.pic)}</span>}</button><CodeTag v={d.revs[0]?.code} /><span className="when">{fmt(target(d, project))}<Late v={dueText(target(d, project), project)} /></span></li>)}{!todo.length && <li>Nothing is due in the next {project.remindDays} days.</li>}</ul></section>
+      {docon && <section><div className="head"><h2>Latest returns</h2><A to="/transmittals/inbox">Show all {inbox.length}</A></div>
+        <ul className="list">{inbox.slice(0, 6).map(t => <li key={t.id}><button onClick={() => go(`/transmittals/${t.id}`)}><b>{t.no}</b><span>{t.discipline}, {t.items.length} {t.items.length === 1 ? 'document' : 'documents'}</span></button><span className="when">{fmt(t.sent)}</span></li>)}{!inbox.length && <li>No returns yet.</li>}</ul></section>}
     </div>
   </>
 }

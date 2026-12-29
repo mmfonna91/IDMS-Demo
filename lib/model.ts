@@ -25,6 +25,8 @@ export interface Doc {
   ownNo: string
   title: string
   discipline: string
+  /** Id of the user who must submit it. The reminder goes to this person. */
+  pic: string
   plan: string
   /** Newest first. */
   revs: Revision[]
@@ -86,10 +88,10 @@ export function dueText(date: string, p: Project): string {
   const n = daysBetween(today(), date), days = `${n} ${n === 1 ? 'day' : 'days'}`
   return n < 0 ? `Delay ${-n}` : !n ? 'Due today' : n <= p.remindDays ? `Due in ${days}` : `In ${days}`
 }
-/** Documents MiCE must submit now or soon, most urgent first. */
-export const reminders = ({ docs, project }: Pick<State, 'docs' | 'project'>): Doc[] => {
+/** Documents due now or soon, most urgent first: a person's own, or everyone's for Document Control. */
+export const reminders = ({ docs, project }: Pick<State, 'docs' | 'project'>, user: User): Doc[] => {
   const until = addDays(today(), project.remindDays), t = (d: Doc) => target(d, project)
-  return docs.filter(d => t(d) && t(d) <= until).sort((a, b) => t(a) < t(b) ? -1 : t(a) > t(b) ? 1 : 0)
+  return docs.filter(d => (user.docon || d.pic === user.id) && t(d) && t(d) <= until).sort((a, b) => t(a) < t(b) ? -1 : t(a) > t(b) ? 1 : 0)
 }
 export function isLate(d: Doc, p: Project): boolean {
   const s = docState(d, p.codes), t = today()
@@ -112,20 +114,33 @@ export function readFileName(file: string, docs: Doc[], discipline: string, take
   return { item: { file, docNo: no, title: doc.title, rev, purpose } }
 }
 
-export interface Project { code: string; prefix: string; name: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[] }
+export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[] }
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
-/** Invented projects. */
+const DAYS = { reviewDays: 14, resubmitDays: 14, remindDays: 7 }
+/** Names, places and services follow the MiCE company profile. Clients are described, not named, and every number, date and document is invented. */
 export const PROJECTS: Project[] = [
-  { code: '24117', prefix: 'TB', name: 'Tanjung Baru Gas Engine Power Plant 60 MW', client: 'PT Contoh Energi', reviewDays: 14, resubmitDays: 14, remindDays: 7, codes: LETTERS },
-  { code: '25042', prefix: 'SR', name: 'Sungai Rimba Gas Processing Plant Upgrade', client: 'PT Contoh Gas', reviewDays: 14, resubmitDays: 10, remindDays: 7, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
-  { code: '25108', prefix: 'PK', name: 'Pulau Karang LNG Receiving Terminal', client: 'PT Contoh Terminal', reviewDays: 14, resubmitDays: 14, remindDays: 7, codes: codes(['1', 'Approved', true], ['2', 'Approved with comments', false], ['3', 'Not approved', false], ['4', 'For information', true]) },
-  { code: '26015', prefix: 'BM', name: 'Bukit Merah Substation 150 kV', client: 'PT Contoh Listrik', reviewDays: 14, resubmitDays: 14, remindDays: 7, codes: LETTERS },
+  { code: 'DEMO1', prefix: 'SKP', name: 'PLTMG Sekupang 50 MW', service: 'Detailed engineering design', place: 'Batam', client: 'Power utility', ...DAYS, codes: LETTERS },
+  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
+  { code: 'DEMO3', prefix: 'SNR', name: 'Senoro Gas Plant, Produced Water System Upgrade', service: 'Detailed engineering design', place: 'Banggai, Central Sulawesi', client: 'Gas field operator', ...DAYS, codes: codes(['1', 'Approved', true], ['2', 'Approved with comments', false], ['3', 'Not approved', false], ['4', 'For information', true]) },
+  { code: 'DEMO4', prefix: 'BNO', name: 'LNG Terminal Relocation, Regasification Facilities', service: 'Detailed engineering design', place: 'Tanjung Benoa, Bali', client: 'Port operator', ...DAYS, codes: LETTERS },
+  { code: 'DEMO5', prefix: 'CLM', name: 'Mini LNG Plant Cilamaya', service: 'Detailed engineering design', place: 'West Java', client: 'LNG plant owner', ...DAYS, codes: LETTERS },
+  { code: 'DEMO6', prefix: 'MNY', name: 'Manyar Smelter, Substations and Service Buildings', service: 'Detailed engineering design and project management', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS },
 ]
 export const ME = 'docon@mice.example'
+/** Sample accounts, named by job so that no real person appears.
+ * Only Document Control works with transmittals and project settings, which hold the review codes, and sees everyone's reminders.
+ * The server must check this too: hiding screens protects nothing. */
+export interface User { id: string; name: string; email: string; docon?: boolean }
+export const USERS: User[] = [
+  { id: 'docon', name: 'Document Control', email: ME, docon: true },
+  ...['Process', 'Mechanical', 'Electrical', 'Instrument', 'Civil'].map(n => ({ id: n.toLowerCase(), name: `${n} engineer`, email: `${n.toLowerCase()}@mice.example` })),
+]
+export const nameOf = (id: string) => USERS.find(u => u.id === id)?.name || ''
 export const DOCON = ['doc.control@client.example', 'doc.control2@client.example']
 export const DISCIPLINES: Record<string, string> = {
   Process: 'PRS', Instrument: 'INC', 'Mechanical rotating': 'ROT', 'Mechanical static': 'STA', Electrical: 'ELE', Piping: 'PIP',
+  'Civil and structural': 'CIV', 'Fire protection': 'FIR', Commissioning: 'COM',
 }
 export const nextNumber = (project: Project, trns: Transmittal[], discipline: string) => {
   const used = trns.filter(t => t.dir === 'Consultant to client' && t.discipline === discipline && t.no).map(t => Number(t.no.slice(-4)))

@@ -13,10 +13,10 @@ export function Projects() {
   // Someone who opened a screen's own address continues there; everyone else starts at the dashboard.
   const next = ['/documents', '/settings', '/transmittals/new', '/transmittals/inbox', '/transmittals/sent', '/transmittals/drafts'].includes(path) ? path : '/home'
   return <>
-    <div className="head"><h1>Choose a project</h1><span className="hint">All data shown is sample data</span></div>
+    <div className="head"><h1>Choose a project</h1><span className="hint">Documents, dates and statuses are invented samples</span></div>
     <ul className="projects">{Object.values(data.projects).map(s => <li key={s.project.code}>
       <button onClick={() => { choose(s.project.code); go(next) }}>
-        <span className="who"><b>{s.project.name}</b><span>Project no. {s.project.code}</span><span>Client: {s.project.client}</span>{data.current === s.project.code && <span className="tag">Current project</span>}</span>
+        <span className="who"><b>{s.project.name}</b><span>{s.project.service}, {s.project.place}</span><span>Project no. {s.project.code}</span><span>Client: {s.project.client}</span>{data.current === s.project.code && <span className="tag">Current project</span>}</span>
         {count(s).map(([l, n]) => <span key={l} className={l === 'Overdue' && n ? 'num over' : 'num'}><strong>{n}</strong> {l}</span>)}
       </button></li>)}</ul>
   </>

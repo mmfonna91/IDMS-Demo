@@ -15,12 +15,15 @@ Perlu Node.js 22.18 atau lebih baru.
 - `screens/`: satu file per layar.
 - `components/`: menu, tabel, dialog, editor pesan.
 - `lib/model.ts`: tipe data dan aturan.
-- `lib/sample.ts`: data contoh fiktif, terpisah untuk setiap proyek di `PROJECTS` (`lib/model.ts`). Bagian ini yang diganti dengan panggilan API.
+- `lib/sample.ts`: dokumen contoh fiktif, terpisah untuk setiap proyek di `PROJECTS` (`lib/model.ts`). Bagian ini yang diganti dengan panggilan API.
 - `app/`: alamat halaman Next.js. Warna tema ada di awal `app/globals.css`.
 - `public/`: logo. Tulisan MiCE berasal dari Company Profile 2026; tulisan Enjinering disusun sendiri. Ganti dengan file logo resmi jika ada.
 
 ## Yang harus dipastikan sebelum menjadi sistem nyata
 - Kode review, lama review client, jarak target resubmit dari tanggal terima terakhir, dan jarak reminder diatur per proyek di layar Project settings. Angka awalnya contoh.
+- Hanya Document Control yang melihat transmittal dan Project settings, termasuk kode review. Pengguna di demo dipilih sendiri di layar login atau menu akun (`USERS` di `lib/model.ts`). Ini hanya menyembunyikan tampilan, bukan pengamanan: server harus menentukan hak akses dari akun dan menolak permintaan dari pengguna lain.
+- Setiap dokumen punya penanggung jawab, yang hanya bisa diubah Document Control (di detail dokumen atau lewat impor document list). Reminder hanya menampilkan dokumen milik pengguna yang login, kecuali Document Control yang melihat semuanya.
+- Nama proyek contoh mengikuti company profile MiCE. Client hanya disebut jenisnya, dan semua dokumen, nomor, tanggal, serta status dibuat-buat.
 - Reminder hanya tampil di dalam aplikasi. Reminder lewat email perlu server.
 - Impor document list (`lib/import.ts`) membaca .xlsx dan .csv di browser. Hasilnya belum disimpan.
 - Arti dan akibat tiap kode contoh belum dikonfirmasi.

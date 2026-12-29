@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, addDrafts, delay, docState, dueText, reminders, target, PROJECTS, nextItem, readFileName, sendDraft, today } from './model.ts'
+import { addDays, addDrafts, delay, docState, dueText, reminders, target, PROJECTS, USERS, nextItem, readFileName, sendDraft, today } from './model.ts'
 import { applyList, checkList, readDate, readList, sampleList, template } from './import.ts'
 import { workbook } from './xlsx.ts'
 import { sampleFiles, sampleState } from './sample.ts'
@@ -71,7 +71,7 @@ test('the target follows the plan first and the last received date afterwards', 
   assert.equal(target(s.docs.find(d => docState(d, p.codes) === 'Ready for final')!, p), '')
   assert.deepEqual([-1, 0, 1, 7, 8].map(n => dueText(addDays(today(), n), p)), ['Delay 1', 'Due today', 'Due in 1 day', 'Due in 7 days', 'In 8 days'])
   const docs = [8, 7, -3].map((n, i) => ({ ...first, no: `X${i}`, plan: addDays(today(), n) }))
-  assert.deepEqual(reminders({ docs, project: p }).map(d => d.no), ['X2', 'X1'])
+  assert.deepEqual(reminders({ docs, project: p }, USERS[0]).map(d => d.no), ['X2', 'X1'])
 })
 test('list dates are read day first, from text or from Excel', () => {
   for (const x of ['46037', '15-Jan-2026', '15/01/2026', '2026-01-15', '15 January 2026', '46037.5']) assert.equal(readDate(x), '2026-01-15', x)
@@ -89,8 +89,17 @@ test('an imported list adds, updates and refuses rows', async () => {
   assert.ok('rows' in again && again.rows.slice(0, 5).every(x => x.result === 'No change'))
   const empty = checkList(await readList('t.xlsx', template()), s.docs)
   assert.match('error' in empty ? empty.error : '', /no documents/)
-  const csv = checkList(await readList('a.csv', new TextEncoder().encode('\ufeffDocument no.;Document title;Discipline;First submission plan\r\nab-1;"Pump; ""A"" type";piping;15/01/2027\r\n')), s.docs)
+  const csv = checkList(await readList('a.csv', new TextEncoder().encode('\ufeffDocument no.;Document title;Discipline;First submission plan;PIC\r\nab-1;"Pump; ""A"" type";piping;15/01/2027;CIVIL@mice.example\r\n')), s.docs)
   assert.deepEqual('rows' in csv && [csv.rows[0].no, csv.rows[0].title, csv.rows[0].discipline, csv.rows[0].plan], ['AB-1', 'Pump; "A" type', 'Piping', '2027-01-15'])
   const wrong = checkList([{ row: 1, cells: ['Document no.', 'Title'] }], s.docs)
-  assert.match('error' in wrong ? wrong.error : '', /Discipline, First submission plan/)
+  assert.match('error' in wrong ? wrong.error : '', /Discipline, First submission plan, Responsible/)
+})
+test('people see their own reminders and Document Control sees all of them', () => {
+  for (const p of PROJECTS) {
+    const s = sampleState(p), all = reminders(s, USERS[0]), own = USERS.slice(1).map(u => reminders(s, u))
+    assert.ok(s.docs.every(d => USERS.some(u => u.id === d.pic && !u.docon)))
+    assert.equal(own.reduce((n, l) => n + l.length, 0), all.length)
+    own.forEach((l, i) => assert.ok(l.every(d => d.pic === USERS[i + 1].id)))
+    assert.ok(all.length > 3 && own.filter(l => l.length).length > 1, p.code)
+  }
 })

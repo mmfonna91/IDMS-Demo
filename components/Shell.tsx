@@ -1,8 +1,8 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ME, reminders, VIEW, type State } from '@/lib/model.ts'
-import { Logo, Menu } from './bits.tsx'
-import { A, useNav, useProjects } from '@/lib/store.tsx'
+import { reminders, VIEW, type State } from '@/lib/model.ts'
+import { Logo, Menu, UserPick } from './bits.tsx'
+import { A, useNav, useProjects, useUser } from '@/lib/store.tsx'
 import { Projects } from '@/screens/Projects.tsx'
 
 export const PENDING: Record<string, string> = { password: 'Change password' }
@@ -14,40 +14,44 @@ const ICONS: Record<string, string> = {
 }
 const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={ICONS[n]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" /></svg>
 
-const Where = ({ project: p }: State) => <div className="where"><b>{p.name}</b><span>Project no. {p.code}</span><span>Client: {p.client}</span><A to="/projects">Change project</A></div>
+const Where = ({ project: p }: State) => <div className="where"><b>{p.name}</b><span>Project no. {p.code}</span><span>Client: {p.client}</span><span>Sample documents and dates</span><A to="/projects">Change project</A></div>
 
 function Side({ onPick, ...s }: State & { onPick: () => void }) {
-  const [open, setOpen] = useState(true), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
+  const [open, setOpen] = useState(true), { docon } = useUser(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
   const sub = (to: string, label: string, count: number) => <A to={to}>{label}{count > 0 && <span>{count}</span>}</A>
   const link = (to: string, icon: string, label: string) => <A to={to}><Icon n={icon} />{label}</A>
   return <nav aria-label="Main" onClick={e => { if ((e.target as Element).closest('a')) onPick() }}>
     <Where {...s} />
     {link('/home', 'dashboard', 'Dashboard')}
     {link('/documents', 'documents', 'Document status')}
-    <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>
-    {open && <div className="sub">
+    {docon && <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
+    {docon && open && <div className="sub">
       {sub('/transmittals/inbox', 'Inbox', n(t => t.status === 'FYI'))}
       {sub('/transmittals/sent', 'Sent', n(t => t.status === 'Sent'))}
       {sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
     </div>}
-    {link('/settings', 'settings', 'Project settings')}
-    <p>All data shown is sample data</p>
+    {docon && link('/settings', 'settings', 'Project settings')}
+    <p>Documents, dates and statuses are invented samples</p>
   </nav>
 }
 
 /** Opens the document table on what must be submitted now or soon. */
 export function Bell() {
-  const { data, set } = useProjects(), { go } = useNav(), s = data.projects[data.current], n = reminders(s).length
-  return <button className="bell" title={`Due within ${s.project.remindDays} days or overdue`} onClick={() => { set(x => ({ ...x, view: { ...VIEW, when: 'due', sort: { key: 'next' } } })); go('/documents') }}><Icon n="bell" /><span className="name">Reminders</span> <b>{n}</b></button>
+  const { data, set } = useProjects(), { go } = useNav(), s = data.projects[data.current], user = useUser(), n = reminders(s, user).length
+  return <button className="bell" title={`${user.docon ? 'All documents' : 'Your documents'} due within ${s.project.remindDays} days or overdue`} onClick={() => { set(x => ({ ...x, view: { ...VIEW, when: 'due', sort: { key: 'next' } } })); go('/documents') }}><Icon n="bell" /><span className="name">Reminders</span> <b>{n}</b></button>
 }
 
+const DOCON_ONLY = { '/transmittals': 'Transmittals', '/settings': 'Project settings' }
+const DoconOnly = ({ name }: { name: string }) => <><div className="head"><h1>{name}</h1></div><p>Only Document Control can open this page.</p><p><A to="/documents">Go to document status</A></p></>
+
 export function Shell({ children }: { children: ReactNode }) {
-  const { path } = useNav(), { data, choose } = useProjects()
+  const { path } = useNav(), { data, choose } = useProjects(), user = useUser()
   // Until someone presses the menu button, the screen width decides: open on a desktop, closed on a phone.
   const [open, setOpen] = useState<boolean | null>(null)
   const narrow = () => { if (matchMedia('(max-width:900px)').matches) setOpen(null) }
   useEffect(narrow, [path])
   // Only the page content scrolls, so a new page starts at its own top and takes the arrow and page keys.
+  const shut = !user.docon && Object.entries(DOCON_ONLY).find(([p]) => path.startsWith(p))?.[1]
   const main = useRef<HTMLElement>(null)
   useEffect(() => { main.current?.scrollTo(0, 0); main.current?.focus({ preventScroll: true }) }, [path, data.current])
   if (path === '/') return <>{children}</>
@@ -62,11 +66,11 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       {choosing ? <span className="where" /> : <Where {...state} />}
       {!choosing && <Bell />}
-      <Menu label={<><i className="face"><Icon n="user" /></i><span className="name">Account</span></>}><p>{ME}</p>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => choose('')}>Log out</A></Menu>
+      <Menu stay label={<><i className="face"><Icon n="user" /></i><span className="name">{user.name}</span></>}><p>{user.email}</p><label className="demo">User (demo only)<UserPick id="as" /></label>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => choose('')}>Log out</A></Menu>
     </header>
     <div className="frame">
       {!choosing && <Side {...state} onPick={narrow} />}
-      <main key={data.current} ref={main} tabIndex={-1}>{choosing ? <Projects /> : children}</main>
+      <main key={data.current} ref={main} tabIndex={-1}>{choosing ? <Projects /> : shut ? <DoconOnly name={shut} /> : children}</main>
     </div>
   </div>
 }
