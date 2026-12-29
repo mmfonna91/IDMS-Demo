@@ -5,15 +5,15 @@ import { DISCIPLINES, fmt, type Transmittal } from '@/lib/model.ts'
 import { A, useNav, useStore } from '@/lib/store.tsx'
 
 const cols = (box: Box): Col<Transmittal>[] => [
-  { key: 'no', label: 'Transmittal no.', width: 250, get: t => t.no || 'Not numbered yet', cell: t => <A to={`/transmittals/${t.id}`} onClick={e => e.stopPropagation()}><b className="docno">{t.no || 'Not numbered yet'}</b></A> },
+  { key: 'no', label: 'Transmittal no.', width: 300, get: t => t.no || 'Not numbered yet', cell: t => <A to={`/transmittals/${t.id}`} onClick={e => e.stopPropagation()}><b className="docno">{t.no || 'Not numbered yet'}</b></A> },
   { key: 'subject', label: 'Subject', width: 260, get: t => t.subject },
   { key: 'disc', label: 'Discipline', width: 150, get: t => t.discipline, options: Object.keys(DISCIPLINES) },
   { key: 'n', label: 'Documents', width: 104, get: t => String(t.items.length), sort: t => t.items.length },
   ...(box === 'drafts' ? [] : [{ key: 'sent', label: 'Send date', width: 118, get: (t: Transmittal) => fmt(t.sent), sort: (t: Transmittal) => t.sent }]),
   { key: 'due', label: 'Due date', width: 118, get: t => fmt(t.due), sort: t => t.due },
-  box === 'inbox' ? { key: 'from', label: 'Originator', width: 230, get: t => t.from } : { key: 'to', label: 'To', width: 230, get: t => t.to.join(', ') },
+  box === 'in' ? { key: 'from', label: 'Originator', width: 230, get: t => t.from } : { key: 'to', label: 'To', width: 230, get: t => t.to.join(', ') },
 ]
-const BOX = { inbox: ['Inbox', 'FYI', 'No returns from the client yet.'], sent: ['Sent', 'Sent', 'Nothing sent yet.'], drafts: ['Drafts', 'Draft', 'No drafts. Start one with New transmittal.'] } as const
+const BOX = { in: ['Transmittal in', 'FYI', 'No returns from the client yet.'], out: ['Transmittal out', 'Sent', 'No transmittals sent yet.'], drafts: ['Drafts', 'Draft', 'No drafts. Start one with New transmittal.'] } as const
 export type Box = keyof typeof BOX
 
 export function Transmittals({ box }: { box: Box }) {

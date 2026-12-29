@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type AnchorHTMLAttribut
 import { PROJECTS, USERS, type State, type User } from './model.ts'
 import { sampleState } from './sample.ts'
 
-/** `current` is empty until the person has chosen a project. */
+/** `user` is empty until someone logs in, and `current` until they have chosen a project. */
 export interface Data { current: string; user?: string; projects: Record<string, State> }
 interface All { data: Data; choose: (code: string) => void; be: (user: string) => void; set: (f: (s: State) => State) => void }
 const Ctx = createContext<All | null>(null)
@@ -11,7 +11,7 @@ export const useProjects = () => useContext(Ctx)!
 /** The chosen project's data. The shell shows the project list first, so screens always have one. */
 export const useStore = () => { const { data, set } = useProjects(); return { ...data.projects[data.current], set } }
 
-/** The user comes from a demo choice, not from an account. */
+/** Screens show only after a login, so the fallback is never seen. */
 export const useUser = (): User => { const { data } = useProjects(); return USERS.find(u => u.id === data.user) || USERS[0] }
 
 /** Holds the sample data in memory. The dates are relative to today, so it is built in the browser only. */

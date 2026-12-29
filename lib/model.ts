@@ -127,15 +127,19 @@ export const PROJECTS: Project[] = [
   { code: 'DEMO5', prefix: 'CLM', name: 'Mini LNG Plant Cilamaya', service: 'Detailed engineering design', place: 'West Java', client: 'LNG plant owner', ...DAYS, codes: LETTERS },
   { code: 'DEMO6', prefix: 'MNY', name: 'Manyar Smelter, Substations and Service Buildings', service: 'Detailed engineering design and project management', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS },
 ]
-export const ME = 'docon@mice.example'
+export const ME = 'docont@miceenjinering.com'
 /** Sample accounts, named by job so that no real person appears.
  * Only Document Control works with transmittals and project settings, which hold the review codes, and sees everyone's reminders.
  * The server must check this too: hiding screens protects nothing. */
 export interface User { id: string; name: string; email: string; docon?: boolean }
 export const USERS: User[] = [
   { id: 'docon', name: 'Document Control', email: ME, docon: true },
-  ...['Process', 'Mechanical', 'Electrical', 'Instrument', 'Civil'].map(n => ({ id: n.toLowerCase(), name: `${n} engineer`, email: `${n.toLowerCase()}@mice.example` })),
+  { id: 'engineer', name: 'Engineer', email: 'mirza.fonna@miceenjinering.com' },
+  ...['Mechanical', 'Electrical', 'Instrument', 'Civil'].map(n => ({ id: n.toLowerCase(), name: `${n} engineer`, email: `${n.toLowerCase()}@mice.example` })),
 ]
+/** Demo logins, readable by anyone in the built page. They choose which view opens and protect nothing. */
+const LOGINS: Record<string, string> = { docon: '12345', engineer: '12345' }
+export const signIn = (email: string, password: string) => USERS.find(u => u.email === email.trim().toLowerCase() && LOGINS[u.id] === password)?.id
 export const nameOf = (id: string) => USERS.find(u => u.id === id)?.name || ''
 export const DOCON = ['doc.control@client.example', 'doc.control2@client.example']
 export const DISCIPLINES: Record<string, string> = {

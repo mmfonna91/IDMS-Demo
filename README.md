@@ -21,7 +21,7 @@ Perlu Node.js 22.18 atau lebih baru.
 
 ## Yang harus dipastikan sebelum menjadi sistem nyata
 - Kode review, lama review client, jarak target resubmit dari tanggal terima terakhir, dan jarak reminder diatur per proyek di layar Project settings. Angka awalnya contoh.
-- Hanya Document Control yang melihat transmittal dan Project settings, termasuk kode review. Pengguna di demo dipilih sendiri di layar login atau menu akun (`USERS` di `lib/model.ts`). Ini hanya menyembunyikan tampilan, bukan pengamanan: server harus menentukan hak akses dari akun dan menolak permintaan dari pengguna lain.
+- Hanya Document Control yang melihat transmittal dan Project settings, termasuk kode review. Demo punya dua login (`USERS` dan `LOGINS` di `lib/model.ts`): Document Control dan Engineer. Pemeriksaannya berjalan di browser dan kata sandinya bisa dibaca siapa pun di kode halaman, jadi ini bukan pengamanan. Login sebenarnya harus diperiksa server, yang juga menentukan hak akses dan menolak permintaan dari pengguna lain. Jangan pakai kata sandi demo di sistem nyata.
 - Setiap dokumen punya penanggung jawab, yang hanya bisa diubah Document Control (di detail dokumen atau lewat impor document list). Reminder hanya menampilkan dokumen milik pengguna yang login, kecuali Document Control yang melihat semuanya.
 - Nama proyek contoh mengikuti company profile MiCE. Client hanya disebut jenisnya, dan semua dokumen, nomor, tanggal, serta status dibuat-buat.
 - Reminder hanya tampil di dalam aplikasi. Reminder lewat email perlu server.

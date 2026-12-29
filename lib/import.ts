@@ -10,7 +10,7 @@ export const COLUMNS = ['Document no.', 'Document title', 'Discipline', 'First s
 /** The last column may be left out. */
 export const REQUIRED = COLUMNS.slice(0, 5)
 const EXAMPLE = 'EXAMPLE-0001', LIMIT = 50e6
-export const template = () => workbook('Document list', [COLUMNS, [EXAMPLE, 'This example row is skipped. Replace it or leave it.', 'Process', '15-Jan-2027', 'Process engineer', 'MC-1001']])
+export const template = () => workbook('Document list', [COLUMNS, [EXAMPLE, 'This example row is skipped. Replace it or leave it.', 'Process', '15-Jan-2027', 'Engineer', 'MC-1001']])
 
 async function unzip(b: Uint8Array): Promise<Map<string, () => Promise<string>>> {
   const v = new DataView(b.buffer, b.byteOffset, b.length), dec = new TextDecoder(), out = new Map<string, () => Promise<string>>()

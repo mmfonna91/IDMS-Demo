@@ -1,18 +1,23 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { reminders, VIEW, type State } from '@/lib/model.ts'
-import { Logo, Menu, UserPick } from './bits.tsx'
+import { Logo, Menu } from './bits.tsx'
 import { A, useNav, useProjects, useUser } from '@/lib/store.tsx'
+import { Login } from '@/screens/Login.tsx'
 import { Projects } from '@/screens/Projects.tsx'
 
 export const PENDING: Record<string, string> = { password: 'Change password' }
 
+/** Solid, square-cornered shapes in one colour. */
 const ICONS: Record<string, string> = {
-  dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z', documents: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
-  transmittals: 'M3 6h18v13H3zM3 7l9 7 9-7', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
-  bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6',
+  dashboard: 'M3 20h18v2H3zM4 11h4v7H4zM10 3h4v15h-4zM16 7h4v11h-4z',
+  documents: 'M4 2h10v6h6v14H4zM15.5 2L20 6.5h-4.5zM7 11.5v1.800h10v-1.800zM7 15.5v1.800h10v-1.800z',
+  transmittals: 'M14 2l7 5.5-7 5.5V9.200H3V5.800h11zM10 11.5V15h11v3.400H10V22l-7-5.250z',
+  settings: 'M10.3 5.0L10.3 2.1L13.7 2.1L13.7 5.0L15.7 5.8L17.8 3.8L20.2 6.2L18.2 8.3L19.0 10.3L21.9 10.3L21.9 13.7L19.0 13.7L18.2 15.7L20.2 17.8L17.8 20.2L15.7 18.2L13.7 19.0L13.7 21.9L10.3 21.9L10.3 19.0L8.3 18.2L6.2 20.2L3.8 17.8L5.8 15.7L5.0 13.7L2.1 13.7L2.1 10.3L5.0 10.3L5.8 8.3L3.8 6.2L6.2 3.8L8.3 5.8zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z',
+  bell: 'M10.5 2h3v2.200A6 6 0 0 1 18 10v6l2.5 3h-17L6 16v-6a6 6 0 0 1 4.5-5.800zM9.5 20.300h5a2.5 2 0 0 1-5 0z',
+  user: 'M12 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM3 21c0-4.5 3.5-7 9-7s9 2.5 9 7z',
 }
-const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={ICONS[n]} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" /></svg>
+const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={ICONS[n]} fill="currentColor" fillRule="evenodd" /></svg>
 
 const Where = ({ project: p }: State) => <div className="where"><b>{p.name}</b><span>Project no. {p.code}</span><span>Client: {p.client}</span><span>Sample documents and dates</span><A to="/projects">Change project</A></div>
 
@@ -26,8 +31,8 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
     {link('/documents', 'documents', 'Document status')}
     {docon && <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
     {docon && open && <div className="sub">
-      {sub('/transmittals/inbox', 'Inbox', n(t => t.status === 'FYI'))}
-      {sub('/transmittals/sent', 'Sent', n(t => t.status === 'Sent'))}
+      {sub('/transmittals/in', 'Transmittal in', n(t => t.status === 'FYI'))}
+      {sub('/transmittals/out', 'Transmittal out', n(t => t.status === 'Sent'))}
       {sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
     </div>}
     {docon && link('/settings', 'settings', 'Project settings')}
@@ -45,7 +50,7 @@ const DOCON_ONLY = { '/transmittals': 'Transmittals', '/settings': 'Project sett
 const DoconOnly = ({ name }: { name: string }) => <><div className="head"><h1>{name}</h1></div><p>Only Document Control can open this page.</p><p><A to="/documents">Go to document status</A></p></>
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { path } = useNav(), { data, choose } = useProjects(), user = useUser()
+  const { path } = useNav(), { data, choose, be } = useProjects(), user = useUser()
   // Until someone presses the menu button, the screen width decides: open on a desktop, closed on a phone.
   const [open, setOpen] = useState<boolean | null>(null)
   const narrow = () => { if (matchMedia('(max-width:900px)').matches) setOpen(null) }
@@ -55,6 +60,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const main = useRef<HTMLElement>(null)
   useEffect(() => { main.current?.scrollTo(0, 0); main.current?.focus({ preventScroll: true }) }, [path, data.current])
   if (path === '/') return <>{children}</>
+  if (!data.user) return <Login />
   const state = data.projects[data.current]
   // Any address opened before a project is chosen leads to the project list first.
   const choosing = !state || path === '/projects'
@@ -66,7 +72,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       {choosing ? <span className="where" /> : <Where {...state} />}
       {!choosing && <Bell />}
-      <Menu stay label={<><i className="face"><Icon n="user" /></i><span className="name">{user.name}</span></>}><p>{user.email}</p><label className="demo">User (demo only)<UserPick id="as" /></label>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => choose('')}>Log out</A></Menu>
+      <Menu stay label={<><i className="face"><Icon n="user" /></i><span className="name">{user.name}</span></>}><p>{user.email}</p>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => { choose(''); be('') }}>Log out</A></Menu>
     </header>
     <div className="frame">
       {!choosing && <Side {...state} onPick={narrow} />}

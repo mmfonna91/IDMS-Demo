@@ -1,11 +1,12 @@
 'use client'
 import { useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
-import { Logo, UserPick } from '@/components/bits.tsx'
-import { useNav } from '@/lib/store.tsx'
+import { Logo } from '@/components/bits.tsx'
+import { signIn } from '@/lib/model.ts'
+import { useNav, useProjects } from '@/lib/store.tsx'
 
 /** Runs without a native submit, which sandboxed preview frames block before any handler sees it. */
-const submits = (run: () => void) => {
-  const act = (form: HTMLFormElement | null) => { if (form?.reportValidity()) run() }
+const submits = (run: (form: HTMLFormElement) => void) => {
+  const act = (form: HTMLFormElement | null) => { if (form?.reportValidity()) run(form) }
   return {
     form: {
       onSubmit: (e: FormEvent) => e.preventDefault(),
@@ -16,9 +17,16 @@ const submits = (run: () => void) => {
 }
 
 export function Login() {
-  const { go } = useNav()
+  const { go, path } = useNav(), { be } = useProjects()
+  const [wrong, setWrong] = useState(false)
   const [forgot, setForgot] = useState(false), [sent, setSent] = useState(false)
-  const login = submits(() => go('/projects')), recover = submits(() => setSent(true))
+  const login = submits(form => {
+    // Read from the fields, so a password manager's early fill counts too.
+    const f = new FormData(form), user = signIn(String(f.get('email')), String(f.get('password')))
+    setWrong(!user)
+    // Someone who opened a screen's own address continues there after logging in.
+    if (user) { be(user); if (path === '/') go('/projects') }
+  }), recover = submits(() => setSent(true))
   return <div className="login">
     <section className="signin">
       <h1><Logo /></h1>
@@ -29,9 +37,9 @@ export function Login() {
         <button type="button" className="link" onClick={() => { setForgot(false); setSent(false) }}>Back to log in</button>
       </form> : <form {...login.form}>
         <h2>IDMS log in</h2>
-        <p>Design preview. Do not enter a real password: nothing is checked, and Log in opens the sample projects.</p>
-        <label htmlFor="l-user">User name</label><input id="l-user" autoComplete="off" /><label htmlFor="l-pass">Password</label><input id="l-pass" type="password" autoComplete="off" />
-        <label htmlFor="l-as">User to try (demo only)</label><UserPick id="l-as" />
+        <p>Design preview with sample data. Use only a demo login here, never a real password.</p>
+        <label htmlFor="l-user">Email</label><input id="l-user" type="email" required autoComplete="off" name="email" onChange={() => setWrong(false)} /><label htmlFor="l-pass">Password</label><input id="l-pass" type="password" required autoComplete="off" name="password" onChange={() => setWrong(false)} />
+        {wrong && <p className="err" role="alert">The email or password is not correct.</p>}
         <button {...login.button}>Log in</button><button type="button" className="link" onClick={() => setForgot(true)}>Forgot password</button>
       </form>}
     </section>

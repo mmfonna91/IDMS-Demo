@@ -11,7 +11,7 @@ const count = ({ docs, project, project: { codes } }: State) => [
 export function Projects() {
   const { data, choose } = useProjects(), { path, go } = useNav()
   // Someone who opened a screen's own address continues there; everyone else starts at the dashboard.
-  const next = ['/documents', '/settings', '/transmittals/new', '/transmittals/inbox', '/transmittals/sent', '/transmittals/drafts'].includes(path) ? path : '/home'
+  const next = ['/documents', '/settings', '/transmittals/new', '/transmittals/in', '/transmittals/out', '/transmittals/drafts'].includes(path) ? path : '/home'
   return <>
     <div className="head"><h1>Choose a project</h1><span className="hint">Documents, dates and statuses are invented samples</span></div>
     <ul className="projects">{Object.values(data.projects).map(s => <li key={s.project.code}>

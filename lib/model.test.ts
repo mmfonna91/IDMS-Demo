@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, addDrafts, delay, docState, dueText, reminders, target, PROJECTS, USERS, nextItem, readFileName, sendDraft, today } from './model.ts'
+import { addDays, addDrafts, delay, docState, dueText, reminders, target, PROJECTS, USERS, nextItem, readFileName, sendDraft, signIn, today } from './model.ts'
 import { applyList, checkList, readDate, readList, sampleList, template } from './import.ts'
 import { workbook } from './xlsx.ts'
 import { sampleFiles, sampleState } from './sample.ts'
@@ -102,4 +102,11 @@ test('people see their own reminders and Document Control sees all of them', () 
     own.forEach((l, i) => assert.ok(l.every(d => d.pic === USERS[i + 1].id)))
     assert.ok(all.length > 3 && own.filter(l => l.length).length > 1, p.code)
   }
+})
+
+test('only the two demo logins open the app', () => {
+  assert.equal(signIn(' Docont@MiceEnjinering.com ', '12345'), 'docon')
+  assert.equal(signIn(USERS[1].email, '12345'), 'engineer')
+  assert.equal(signIn(USERS[1].email, '1234'), undefined)
+  assert.equal(signIn(USERS[2].email, ''), undefined)
 })

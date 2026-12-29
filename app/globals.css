@@ -76,15 +76,15 @@ dialog header,dialog footer{display:flex;align-items:center;justify-content:spac
 .burger{border:0;padding:0;width:44px;display:grid;gap:5px;place-content:center;margin-left:-10px}.burger i{width:20px;height:2px;background:var(--title)}
 .corner{display:flex;align-items:center;gap:12px;width:16rem;padding:0 16px;border-right:1px solid var(--line);min-height:60px}.alone .corner{border:0}.corner .burger{margin-left:-8px}
 .top>.where{display:none;align-content:center;padding-left:20px}.shut .top>.where{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}.where b{flex:1 0 100%}.top>.bell{margin-left:auto}.alone .top>.where{display:block;flex:1}
-.bell{border:0;display:flex;align-items:center;gap:8px;padding:0 14px}.bell svg,.face svg{width:1.4rem}.bell b{background:var(--red);color:#fff;font-size:.86rem;line-height:1.5;min-width:1.7em;border-radius:1em;padding:0 .45em;text-align:center}
-.face{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e9eef4;color:var(--title);margin-right:9px}.face svg{width:1.3rem}
+.bell{border:0;display:flex;align-items:center;gap:8px;padding:0 14px}.bell svg,.face svg{width:1.25rem}.bell b{background:var(--red);color:#fff;font-size:.86rem;line-height:1.5;min-width:1.7em;border-radius:1em;padding:0 .45em;text-align:center}
+.face{display:grid;margin-right:9px}.face svg,.bell svg{color:var(--title)}.signin .err{color:var(--red);font-weight:600}
 .frame{display:grid;grid-template:minmax(0,1fr)/16rem minmax(0,1fr);flex:1;min-height:0;position:relative}.alone .frame,.shut .frame{grid-template-columns:minmax(0,1fr)}.shut .frame>nav{display:none}.alone main{padding-inline:max(16px,(100% - 1100px)/2)}
 /* Side menu: the project on top, then flat rows with one folding group. */
 .frame>nav{overflow:auto;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--bg)}
 nav .where{flex:none;gap:2px;background:#eef5fa;color:var(--soft);padding:14px 20px 15px;margin-bottom:8px;font-size:.86rem}nav .where b{color:var(--title);font-size:1rem;line-height:1.35;margin-bottom:4px}nav .where a{margin-top:6px;justify-self:start}
-.frame>nav>a,.fold{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 20px;font-size:1rem;font-weight:600;color:var(--ink);text-decoration:none;border:0;border-radius:0;background:none;text-align:left;width:100%}.frame>nav svg{width:1.4rem;flex:none;color:var(--soft)}
+.frame>nav>a,.fold{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 20px;font-size:1rem;font-weight:600;color:var(--ink);text-decoration:none;border:0;border-radius:0;background:none;text-align:left;width:100%}.frame>nav svg{width:1.25rem;flex:none;color:var(--title)}
 .frame>nav>a:hover,.fold:hover,.sub a:hover{background:var(--hover)}.frame>nav>a[aria-current],.sub a[aria-current]{color:var(--blue);background:#e8f2f9;box-shadow:inset 4px 0 var(--blue-brand)}.frame>nav>a[aria-current] svg{color:var(--blue)}
-.fold::after{content:'';margin-left:auto;width:7px;height:7px;border:solid var(--soft);border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px;transition:rotate .15s}.fold[aria-expanded=false]::after{rotate:-45deg;translate:0}
+.fold::after{content:'';margin-left:auto;border:5px solid transparent;border-top-color:var(--title);border-bottom:0;transition:rotate .15s}.fold[aria-expanded=false]::after{rotate:-90deg}
 .sub a{display:flex;align-items:center;min-height:38px;padding:0 20px 0 calc(32px + 1.4rem);color:var(--ink);text-decoration:none}.sub a[aria-current]{font-weight:600}.sub span{margin-left:auto;font-size:.86rem;color:var(--soft);background:#eef2f6;border-radius:1em;padding:1px 9px;font-weight:400}
 .frame>nav p{margin:auto 0 0;padding:16px 20px;font-size:.86rem;color:var(--soft)}
 /* Dashboard */
@@ -136,9 +136,9 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .dates{border:1px solid var(--line);border-radius:4px;padding:12px 16px;margin:10px 0 4px}.dates h3{margin:0}.now{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;margin-bottom:8px}.fields{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}.fields label{display:grid;gap:4px;flex:0 1 190px;font-size:.93rem}.fields .long{flex:1 1 240px}.dates p{margin:8px 0 0}.dates .hint .link{min-height:0;padding:0}
 .periods label{display:grid;grid-template-columns:12rem 5rem minmax(0,1fr);gap:4px 14px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.periods b{font-weight:600}@media(max-width:700px){.periods label{grid-template-columns:minmax(0,1fr) 5rem}.periods span{grid-column:1/-1;color:var(--soft)}.fields label,.fields .main{flex:1 1 100%}}
 @media(max-width:900px){.top>.where b{font-size:1rem}}@media(max-height:560px){.signin{gap:6px}.signin .logo img{font-size:28px}.signin p{margin:0}}
-.menu .demo{display:grid;gap:4px;font-size:.93rem;padding-block:4px 10px}.signin select{min-height:36px;padding-block:4px}
 .who-does label{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.who-does select{width:auto}
 /* Dashboard counts: the label above its number, so every box has the same shape at any width. */
 .tiles button{grid-template-columns:auto minmax(0,1fr);gap:7px 10px;align-items:baseline;padding:12px 14px}.tiles span,.tiles span:last-child{grid-column:1/-1;align-self:auto;font-size:.93rem;white-space:nowrap}.tiles strong{grid-row:auto}.tiles small{align-self:auto;white-space:nowrap}
 .list button b,.list button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1240px){.two{grid-template-columns:minmax(0,1fr);gap:24px}}
+.pick td:has(.docno){max-width:none}

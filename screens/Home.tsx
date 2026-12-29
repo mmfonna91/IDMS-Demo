@@ -14,7 +14,7 @@ export function Home() {
   const rows = Object.keys(DISCIPLINES).map(d => { const list = docs.filter(x => x.discipline === d); return { d, total: list.length, n: STATES.map(s => list.filter(x => docState(x, codes) === s).length) } }).filter(r => r.total)
   const most = Math.max(...rows.map(r => r.total)), done = docs.filter(d => docState(d, codes) === 'Ready for final').length
   const todo = reminders({ docs, project }, user)
-  const inbox = trns.filter(t => t.status === 'FYI').sort((a, b) => a.sent < b.sent ? 1 : -1)
+  const incoming = trns.filter(t => t.status === 'FYI').sort((a, b) => a.sent < b.sent ? 1 : -1)
   return <>
     <div className="head"><h1>Dashboard</h1>{docon && <A to="/transmittals/new" className="main">New transmittal</A>}</div>
     <div className="states tiles" role="group" aria-label="Documents by position">{STATES.map(s => {
@@ -32,8 +32,8 @@ export function Home() {
     <div className={docon ? 'two' : undefined}>
       <section><div className="head"><h2>{docon ? 'Reminders' : 'My reminders'}</h2><button className="link" onClick={() => show({ when: 'due', sort: { key: 'next' } })}>Show all {todo.length}</button></div>
         <ul className="list">{todo.slice(0, 6).map(d => <li key={d.no}><button onClick={() => show({ q: d.no })}><b>{d.no}</b><span>{d.revs.length ? 'Resubmit' : 'First submission'}: {d.title}</span>{docon && <span>{nameOf(d.pic)}</span>}</button><CodeTag v={d.revs[0]?.code} /><span className="when">{fmt(target(d, project))}<Late v={dueText(target(d, project), project)} /></span></li>)}{!todo.length && <li>Nothing is due in the next {project.remindDays} days.</li>}</ul></section>
-      {docon && <section><div className="head"><h2>Latest returns</h2><A to="/transmittals/inbox">Show all {inbox.length}</A></div>
-        <ul className="list">{inbox.slice(0, 6).map(t => <li key={t.id}><button onClick={() => go(`/transmittals/${t.id}`)}><b>{t.no}</b><span>{t.discipline}, {t.items.length} {t.items.length === 1 ? 'document' : 'documents'}</span></button><span className="when">{fmt(t.sent)}</span></li>)}{!inbox.length && <li>No returns yet.</li>}</ul></section>}
+      {docon && <section><div className="head"><h2>Latest returns</h2><A to="/transmittals/in">Show all {incoming.length}</A></div>
+        <ul className="list">{incoming.slice(0, 6).map(t => <li key={t.id}><button onClick={() => go(`/transmittals/${t.id}`)}><b>{t.no}</b><span>{t.discipline}, {t.items.length} {t.items.length === 1 ? 'document' : 'documents'}</span></button><span className="when">{fmt(t.sent)}</span></li>)}{!incoming.length && <li>No returns yet.</li>}</ul></section>}
     </div>
   </>
 }

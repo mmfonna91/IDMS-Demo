@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { USERS, type ReviewCode } from '@/lib/model.ts'
-import { useNav, useProjects, useStore, useUser } from '@/lib/store.tsx'
+import { type ReviewCode } from '@/lib/model.ts'
+import { useNav, useStore } from '@/lib/store.tsx'
 
 /** The company logo. */
 export function Logo() {
@@ -11,12 +11,6 @@ export function Logo() {
 
 export const Late = ({ v }: { v: string }) => v ? <span className={v.startsWith('Delay') ? 'late' : v.startsWith('Due') ? 'soon' : 'ontime'}>{v}</span> : null
 export const Tag = ({ v }: { v: string }) => <span className={`tag ${v.toLowerCase().replace(/ /g, '-')}`}>{v}</span>
-
-/** Stands in for real accounts, so every kind of user can be tried. */
-export function UserPick({ id }: { id: string }) {
-  const { be } = useProjects(), user = useUser()
-  return <select id={id} value={user.id} onChange={e => be(e.target.value)}>{USERS.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
-}
 
 /** A review code in the colour of its effect, with its meaning on hover. */
 export function CodeTag({ v }: { v?: string }) {

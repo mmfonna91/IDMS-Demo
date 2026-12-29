@@ -1,4 +1,4 @@
-import { addDays, DISCIPLINES, DOCON, draft, ME, PROJECTS, subjectFor, target, today, VIEW, type Doc, type Item, type Project, type Purpose, type State, type Transmittal } from './model.ts'
+import { addDays, DISCIPLINES, DOCON, draft, ME, PROJECTS, subjectFor, target, today, USERS, VIEW, type Doc, type Item, type Project, type Purpose, type State, type Transmittal } from './model.ts'
 
 /** Invented documents that fit each project's scope. Replace this module with API calls when the server exists. */
 const TITLES: Record<string, Record<string, string[]>> = {
@@ -64,11 +64,11 @@ export const CONTACTS = [
   { email: DOCON[0], role: 'Lead', discipline: 'Document control' },
   { email: 'project.manager@client.example', role: 'Project', discipline: 'Project' },
 ]
-export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, consultant: 'MiCE Enjinering', pics: [ME, 'engineer@mice.example'] }))
+export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, consultant: 'MiCE Enjinering', pics: [ME, USERS[1].email] }))
 /** Who is responsible for a new sample document. */
 const PIC: Record<string, string> = {
-  Process: 'process', Instrument: 'instrument', 'Mechanical rotating': 'mechanical', 'Mechanical static': 'mechanical', Electrical: 'electrical', Piping: 'mechanical',
-  'Civil and structural': 'civil', 'Fire protection': 'process', Commissioning: 'instrument',
+  Process: 'engineer', Instrument: 'instrument', 'Mechanical rotating': 'mechanical', 'Mechanical static': 'mechanical', Electrical: 'electrical', Piping: 'mechanical',
+  'Civil and structural': 'civil', 'Fire protection': 'engineer', Commissioning: 'instrument',
 }
 export const leadOf = (discipline: string) => `${REVIEWER[discipline]}@client.example`
 
