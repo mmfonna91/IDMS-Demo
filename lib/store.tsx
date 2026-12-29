@@ -1,11 +1,20 @@
 'use client'
 import { createContext, useContext, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from 'react'
+import type { TableView } from '@/components/DataTable.tsx'
 import { PROJECTS, USERS, type State, type User } from './model.ts'
 import { sampleState } from './sample.ts'
 
 /** `user` is empty until someone logs in, and `current` until they have chosen a project. */
-export interface Data { current: string; user?: string; projects: Record<string, State> }
-interface All { data: Data; choose: (code: string) => void; be: (user: string) => void; set: (f: (s: State) => State) => void }
+export interface Data {
+  current: string; user?: string; projects: Record<string, State>
+  /** How the reminder list is shown, kept while the person opens documents from it. */
+  list?: ReminderList
+  /** The document that the document screen opens first. */
+  open?: string
+}
+export interface ReminderList { project: string; late: boolean; table: TableView }
+export const REMINDER_LIST: ReminderList = { project: '', late: false, table: { f: {}, sort: { key: 'due' }, group: 'project', hidden: ['project'], size: 20 } }
+interface All { data: Data; choose: (code: string) => void; be: (user: string) => void; put: (p: Partial<Data>) => void; set: (f: (s: State) => State) => void }
 const Ctx = createContext<All | null>(null)
 export const useProjects = () => useContext(Ctx)!
 /** The chosen project's data. The shell shows the project list first, so screens always have one. */
@@ -23,7 +32,8 @@ export function StoreProvider({ children, initial, onChange }: { children: React
   return <Ctx.Provider value={{
     data,
     choose: current => setData(d => ({ ...d!, current })),
-    be: user => setData(d => ({ ...d!, user })),
+    be: user => setData(d => ({ ...d!, user, list: undefined, open: undefined })),
+    put: p => setData(d => ({ ...d!, ...p })),
     set: f => setData(d => ({ ...d!, projects: { ...d!.projects, [d!.current]: f(d!.projects[d!.current]) } })),
   }}>{children}</Ctx.Provider>
 }

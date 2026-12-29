@@ -142,3 +142,6 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .list button b,.list button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1240px){.two{grid-template-columns:minmax(0,1fr);gap:24px}}
 .pick td:has(.docno){max-width:none}
+.top .bell{color:var(--ink);text-decoration:none;align-self:stretch}.top .bell:hover{background:var(--hover)}.top .bell[aria-current]{box-shadow:inset 0 -3px var(--blue-brand)}
+.frame>nav .count{margin-left:auto;background:var(--red);color:#fff;font-size:.86rem;line-height:1.5;min-width:1.7em;border-radius:1em;padding:0 .45em;text-align:center}
+.pickone select{max-width:100%}

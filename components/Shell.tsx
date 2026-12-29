@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { reminders, VIEW, type State } from '@/lib/model.ts'
+import { reminders, type State } from '@/lib/model.ts'
 import { Logo, Menu } from './bits.tsx'
 import { A, useNav, useProjects, useUser } from '@/lib/store.tsx'
 import { Login } from '@/screens/Login.tsx'
@@ -14,6 +14,7 @@ const ICONS: Record<string, string> = {
   documents: 'M4 2h10v6h6v14H4zM15.5 2L20 6.5h-4.5zM7 11.5v1.800h10v-1.800zM7 15.5v1.800h10v-1.800z',
   transmittals: 'M14 2l7 5.5-7 5.5V9.200H3V5.800h11zM10 11.5V15h11v3.400H10V22l-7-5.250z',
   settings: 'M10.3 5.0L10.3 2.1L13.7 2.1L13.7 5.0L15.7 5.8L17.8 3.8L20.2 6.2L18.2 8.3L19.0 10.3L21.9 10.3L21.9 13.7L19.0 13.7L18.2 15.7L20.2 17.8L17.8 20.2L15.7 18.2L13.7 19.0L13.7 21.9L10.3 21.9L10.3 19.0L8.3 18.2L6.2 20.2L3.8 17.8L5.8 15.7L5.0 13.7L2.1 13.7L2.1 10.3L5.0 10.3L5.8 8.3L3.8 6.2L6.2 3.8L8.3 5.8zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z',
+  calendar: 'M6 2h3v2h6V2h3v2h3v18H3V4h3zM5 9.5V20h14V9.5zM7.5 12h3.5v3.5H7.5z',
   bell: 'M10.5 2h3v2.200A6 6 0 0 1 18 10v6l2.5 3h-17L6 16v-6a6 6 0 0 1 4.5-5.800zM9.5 20.300h5a2.5 2 0 0 1-5 0z',
   user: 'M12 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM3 21c0-4.5 3.5-7 9-7s9 2.5 9 7z',
 }
@@ -22,12 +23,13 @@ const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><pat
 const Where = ({ project: p }: State) => <div className="where"><b>{p.name}</b><span>Project no. {p.code}</span><span>Client: {p.client}</span><span>Sample documents and dates</span><A to="/projects">Change project</A></div>
 
 function Side({ onPick, ...s }: State & { onPick: () => void }) {
-  const [open, setOpen] = useState(true), { docon } = useUser(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
+  const [open, setOpen] = useState(true), { docon } = useUser(), due = useCount(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
   const sub = (to: string, label: string, count: number) => <A to={to}>{label}{count > 0 && <span>{count}</span>}</A>
   const link = (to: string, icon: string, label: string) => <A to={to}><Icon n={icon} />{label}</A>
   return <nav aria-label="Main" onClick={e => { if ((e.target as Element).closest('a')) onPick() }}>
     <Where {...s} />
     {link('/home', 'dashboard', 'Dashboard')}
+    <A to="/reminders"><Icon n="calendar" />Reminders<b className="count">{due}</b></A>
     {link('/documents', 'documents', 'Document status')}
     {docon && <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
     {docon && open && <div className="sub">
@@ -40,11 +42,9 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
   </nav>
 }
 
-/** Opens the document table on what must be submitted now or soon. */
-export function Bell() {
-  const { data, set } = useProjects(), { go } = useNav(), s = data.projects[data.current], user = useUser(), n = reminders(s, user).length
-  return <button className="bell" title={`${user.docon ? 'All documents' : 'Your documents'} due within ${s.project.remindDays} days or overdue`} onClick={() => { set(x => ({ ...x, view: { ...VIEW, when: 'due', sort: { key: 'next' } } })); go('/documents') }}><Icon n="bell" /><span className="name">Reminders</span> <b>{n}</b></button>
-}
+/** Reminders of the logged-in user in every project. */
+const useCount = () => { const { data } = useProjects(), user = useUser(); return Object.values(data.projects).reduce((n, s) => n + reminders(s, user).length, 0) }
+const Bell = () => { const { docon } = useUser(), n = useCount(); return <A to="/reminders" className="bell" title={`${docon ? 'All documents' : 'Your documents'} due soon or overdue, in all projects`}><Icon n="bell" /><span className="name">Reminders</span> <b>{n}</b></A> }
 
 const DOCON_ONLY = { '/transmittals': 'Transmittals', '/settings': 'Project settings' }
 const DoconOnly = ({ name }: { name: string }) => <><div className="head"><h1>{name}</h1></div><p>Only Document Control can open this page.</p><p><A to="/documents">Go to document status</A></p></>
@@ -62,20 +62,20 @@ export function Shell({ children }: { children: ReactNode }) {
   if (path === '/') return <>{children}</>
   if (!data.user) return <Login />
   const state = data.projects[data.current]
-  // Any address opened before a project is chosen leads to the project list first.
-  const choosing = !state || path === '/projects'
-  return <div className={`app${open === null ? '' : open ? ' open' : ' shut'}${choosing ? ' alone' : ''}`}>
+  // Any address opened before a project is chosen leads to the project list first, except reminders, which cover every project.
+  const choosing = (!state && path !== '/reminders') || path === '/projects', page = path === '/reminders' && !state
+  return <div className={`app${open === null ? '' : open ? ' open' : ' shut'}${choosing || page ? ' alone' : ''}`}>
     <header className="top">
       <div className="corner">
-        {!choosing && <button className="burger" aria-label="Show or hide the menu" onClick={() => setOpen(o => !(o ?? !matchMedia('(max-width:900px)').matches))}><i /><i /><i /></button>}
+        {state && !choosing && <button className="burger" aria-label="Show or hide the menu" onClick={() => setOpen(o => !(o ?? !matchMedia('(max-width:900px)').matches))}><i /><i /><i /></button>}
         <A to={state ? '/home' : '/projects'} className="brand" aria-label="IDMS home"><Logo /></A>
       </div>
-      {choosing ? <span className="where" /> : <Where {...state} />}
-      {!choosing && <Bell />}
+      {choosing || !state ? <span className="where" /> : <Where {...state} />}
+      <Bell />
       <Menu stay label={<><i className="face"><Icon n="user" /></i><span className="name">{user.name}</span></>}><p>{user.email}</p>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => { choose(''); be('') }}>Log out</A></Menu>
     </header>
     <div className="frame">
-      {!choosing && <Side {...state} onPick={narrow} />}
+      {state && !choosing && <Side {...state} onPick={narrow} />}
       <main key={data.current} ref={main} tabIndex={-1}>{choosing ? <Projects /> : shut ? <DoconOnly name={shut} /> : children}</main>
     </div>
   </div>

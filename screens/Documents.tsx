@@ -1,12 +1,12 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { arrange, DataTable, type Col } from '@/components/DataTable.tsx'
 import { CodeTag, Dialog, DropFiles, Late, Menu, Rejected, Tag } from '@/components/bits.tsx'
 import { addDays, addDrafts, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLate, nameOf, nextItem, PURPOSES, readFileName, reminders, target, today, VIEW, type Doc, type DocState, type Item, type Project, type Revision, type View, USERS } from '@/lib/model.ts'
 import { Dates } from '@/screens/Dates.tsx'
 import { ImportList } from '@/screens/Import.tsx'
 import { leadOf, sampleFiles } from '@/lib/sample.ts'
-import { A, useNav, useStore, useUser } from '@/lib/store.tsx'
+import { A, useNav, useProjects, useStore, useUser } from '@/lib/store.tsx'
 import { download, workbook } from '@/lib/xlsx.ts'
 
 const days = (v: string) => v.startsWith('Delay') ? Number(v.slice(6)) : v ? 0 : -1
@@ -85,8 +85,10 @@ function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 export function Documents() {
+  const { data, put } = useProjects()
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
-  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(''), [bulk, setBulk] = useState(false), [name, setName] = useState(''), [list, setList] = useState(false), [note, setNote] = useState('')
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [bulk, setBulk] = useState(false), [name, setName] = useState(''), [list, setList] = useState(false), [note, setNote] = useState('')
+  useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, cols = useMemo(() => columns(project).filter(c => docon || c.key !== 'trn'), [project, docon])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
   const base = useMemo(() => (view.when === 'due' ? reminders({ docs, project }, user) : docs).filter(d => (view.when !== 'late' || isLate(d, project)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, project, user, view.when, view.q])

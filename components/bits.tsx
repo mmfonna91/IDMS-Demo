@@ -13,8 +13,8 @@ export const Late = ({ v }: { v: string }) => v ? <span className={v.startsWith(
 export const Tag = ({ v }: { v: string }) => <span className={`tag ${v.toLowerCase().replace(/ /g, '-')}`}>{v}</span>
 
 /** A review code in the colour of its effect, with its meaning on hover. */
-export function CodeTag({ v }: { v?: string }) {
-  const c = useStore().project.codes.find((x: ReviewCode) => x.code === v)
+export function CodeTag({ v, codes }: { v?: string; codes?: ReviewCode[] }) {
+  const own = useStore().project, c = (codes || own.codes).find(x => x.code === v)
   return v ? <span className={`tag ${c?.closes ? '' : 'back'}`} title={c && `${c.label}: ${c.closes ? 'closes the review' : 'returns to consultant'}`}>{v}</span> : null
 }
 
