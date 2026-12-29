@@ -1,0 +1,90 @@
+import { addDays, DISCIPLINES, DOCON, ME, PROJECT, today, type Code, type Doc, type Purpose, type State, type Transmittal } from './model.ts'
+
+/** Invented data. Replace this module with API calls when the server exists. */
+const TITLES: Record<string, string[]> = {
+  Process: ['Process flow diagram, fuel gas system', 'P&ID, fuel gas metering skid', 'P&ID, lube oil system', 'P&ID, cooling water system', 'Heat and mass balance', 'Line list', 'Process datasheet, fuel gas filter', 'Operating philosophy', 'Relief load summary', 'Utility consumption list'],
+  Instrument: ['Datasheet for pressure regulator valve', 'Datasheet for on-off valve', 'Datasheet for pressure safety valve', 'Datasheet for pressure gauge', 'Datasheet for pressure transmitter', 'Datasheet for flow transmitter', 'Datasheet for level transmitter', 'Datasheet for temperature gauge', 'Instrument index', 'Instrument hook-up drawing', 'Cable schedule, instrument'],
+  'Mechanical rotating': ['Datasheet for lube oil pump', 'Datasheet for cooling water pump', 'Datasheet for air compressor', 'General arrangement, compressor skid', 'Performance curve, cooling water pump', 'Vibration test procedure', 'Specification for centrifugal pump', 'Lubricant schedule'],
+  'Mechanical static': ['Calculation for lube oil storage tank', 'General arrangement, air receiver', 'Datasheet for heat exchanger', 'Nozzle load calculation', 'Welding procedure specification', 'Hydrotest procedure'],
+  Electrical: ['Single line diagram, 11 kV', 'Cable sizing calculation', 'Datasheet for motor control centre', 'Earthing layout', 'Lighting layout', 'Load list'],
+  Piping: ['Plot plan', 'Piping general arrangement, engine hall', 'Isometric drawings, fuel gas', 'Pipe support standard', 'Stress analysis report'],
+}
+const kind = (t: string) => t.startsWith('Datasheet') || t.includes('datasheet') ? 'DAT' : /P&ID|diagram|layout|arrangement|drawing|Plot|Isometric/.test(t) ? 'DWG' : /alculation|analysis|balance/.test(t) ? 'CAL' : /pecification|standard/.test(t) ? 'SPC' : 'DOC'
+const COMMENT: Record<Code, string> = {
+  AP: '', NC: '', AC: 'Update the marked-up notes and resubmit.', RE: 'Design basis does not match the latest process data. Revise and resubmit.',
+}
+const REVIEWER: Record<string, string> = {
+  Process: 'process.lead', Instrument: 'instrument.lead', 'Mechanical rotating': 'rotating.lead', 'Mechanical static': 'static.lead', Electrical: 'electrical.lead', Piping: 'piping.lead',
+}
+export const CONTACTS = [
+  ...Object.entries(REVIEWER).flatMap(([d, u]) => [
+    { email: `${u}@contractor.example`, role: 'Lead engineer', discipline: d },
+    { email: `${u.replace('lead', 'engineer')}@contractor.example`, role: 'Engineer', discipline: d },
+  ]),
+  { email: DOCON[0], role: 'Lead', discipline: 'Document control' },
+  { email: 'project.manager@contractor.example', role: 'Project', discipline: 'Project' },
+]
+export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, vendor: 'Vendor (sample)', pics: [ME, 'engineer@vendor.example'] }))
+export const subjectFor = (d: string) => `${PROJECT.code} | ${d} documents`
+
+export function sampleState(): State {
+  const now = today(), docs: Doc[] = [], trns: Transmittal[] = []
+  // Submissions made on one day in one discipline travel in one transmittal, as they would in practice.
+  const batches = new Map<string, { d: string; day: number; rows: { doc: Doc; rev: number; code?: Code; reply?: number }[] }>()
+  const codes: (Code | undefined)[] = ['AP', undefined, 'AC', 'AP', undefined, 'RE', 'NC', 'AP', 'AC', undefined, 'AP']
+  let n = 0
+  for (const [d, titles] of Object.entries(TITLES)) titles.forEach((title, i) => {
+    const doc: Doc = {
+      no: `TB-${DISCIPLINES[d]}-${kind(title)}-${String(i + 1).padStart(4, '0')}`,
+      vendorNo: `VD-${1200 + n}`, title, discipline: d, plan: addDays(now, -150 + (i % 5) * 7), revs: [],
+    }
+    docs.push(doc)
+    const last = codes[n % codes.length], rounds = n % 9 === 8 ? 0 : 1 + (n % 3)
+    if (!rounds) doc.plan = addDays(now, n % 2 ? 12 : -6)
+    // An unanswered last round is recent, so some reviews are still inside their due date.
+    const end = last ? -26 - (i % 3) * 7 : i % 2 ? -5 : -23
+    for (let r = 0; r < rounds; r++) {
+      const day = end - (rounds - 1 - r) * 40, final = r === rounds - 1
+      const code = final ? last : r ? 'AC' : 'RE'
+      const key = `${d}|${day}`
+      if (!batches.has(key)) batches.set(key, { d, day, rows: [] })
+      batches.get(key)!.rows.push({ doc, rev: r, code, reply: code && 9 + ((n + r) % 4) * 3 })
+    }
+    n++
+  })
+  const seq: Record<string, number> = {}
+  for (const b of [...batches.values()].sort((x, y) => x.day - y.day)) {
+    const no = `${PROJECT.code}-${DISCIPLINES[b.d]}-VND-CTR-T-${String(seq[b.d] = (seq[b.d] || 0) + 1).padStart(4, '0')}`
+    const sent = addDays(now, b.day), due = addDays(sent, 14), lead = `${REVIEWER[b.d]}@contractor.example`
+    const base = { discipline: b.d, cc: DOCON, type: 'Public' as const, attachments: [] }
+    const items = b.rows.map(({ doc, rev }) => {
+      const purpose: Purpose = rev === 0 ? 'IFA' : rev === 1 ? 'IFI' : 'IFC', r = `${rev}A`
+      return { file: `${doc.no}_${r}_${purpose}.pdf`, docNo: doc.no, title: doc.title, rev: r, purpose, due, remark: '' }
+    })
+    trns.push({ ...base, id: `t${trns.length + 1}`, no, dir: 'Vendor to contractor', subject: subjectFor(b.d), from: ME, to: [lead], sent, due, status: 'Sent', items, body: '<p>Dear all,</p><p>Please find the attached documents for your review.</p>' })
+    const byReply = new Map<number, number[]>()
+    b.rows.forEach((x, i) => { if (x.reply) byReply.set(x.reply, [...(byReply.get(x.reply) || []), i]) })
+    b.rows.forEach((x, i) => { const it = items[i]; x.doc.revs.unshift({ transmittal: no, prevDue: x.doc.revs[0]?.nextDue || x.doc.plan, sent, rev: it.rev, purpose: it.purpose, due, file: it.file }) });
+    [...byReply].sort((a, z) => a[0] - z[0]).forEach(([after, idx], k) => {
+      const returnNo = `${no}-RETURN-${String(k + 1).padStart(3, '0')}`, responded = addDays(sent, after), nextDue = addDays(responded, 14)
+      const back = idx.map(i => {
+        const { doc, code } = b.rows[i], r = doc.revs[0]
+        Object.assign(r, { responded, returnNo, code, nextDue: code === 'AP' || code === 'NC' ? undefined : nextDue, comment: COMMENT[code!], returnFile: r.file.replace('.pdf', `_${code}.pdf`) })
+        return { ...items[i], file: r.returnFile!, remark: code! }
+      })
+      trns.push({ ...base, id: `t${trns.length + 1}`, no: returnNo, dir: 'Contractor to vendor', subject: `${subjectFor(b.d)} (return)`, from: lead, to: [ME], sent: responded, due: nextDue, status: 'FYI', items: back, body: '<p>Dear vendor,</p><p>The reviewed documents are returned with their review codes. Please act on the comments by the due date.</p>' })
+    })
+  }
+  trns.push({
+    id: 'draft1', no: '', dir: 'Vendor to contractor', discipline: 'Instrument', subject: subjectFor('Instrument'), from: ME,
+    to: ['instrument.lead@contractor.example'], cc: [], sent: '', due: addDays(now, 14), type: 'Public', status: 'Draft', items: [], attachments: [],
+    body: '<p>Dear all,</p><p>Please find the attached instrument documents for your review.</p>',
+  })
+  return { docs, trns }
+}
+
+/** Two valid names and one invalid one, so the upload checks can be tried without real files. */
+export function sampleFiles(docs: Doc[], discipline: string): string[] {
+  const open = docs.filter(d => d.discipline === discipline && d.revs[0]?.code && d.revs[0].nextDue).slice(0, 2)
+  return [...open.map(d => `${d.no}_${d.revs.length}A_${d.revs.length > 1 ? 'IFC' : 'IFI'}.pdf`), 'Datasheet final (2).pdf']
+}
