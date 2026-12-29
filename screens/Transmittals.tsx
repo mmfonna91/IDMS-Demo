@@ -23,7 +23,7 @@ export function Transmittals({ box }: { box: Box }) {
     <div className="head"><h1>{title}</h1>
       {box === 'drafts' && <button disabled={!sel.length} onClick={() => { set(s => ({ ...s, trns: s.trns.filter(t => !sel.includes(t.id)) })); setSel([]) }}>Delete selected{sel.length ? ` (${sel.length})` : ''}</button>}
       <A to="/transmittals/new" className="main">New transmittal</A></div>
-    <DataTable id="transmittals" cols={c} rows={rows} rowKey={t => t.id} start={{ key: box === 'drafts' ? 'due' : 'sent', desc: true }} onSelect={t => go(`/transmittals/${t.id}`)}
+    <DataTable fill id="transmittals" cols={c} rows={rows} rowKey={t => t.id} start={{ key: box === 'drafts' ? 'due' : 'sent', desc: true }} onSelect={t => go(`/transmittals/${t.id}`)}
       checks={box === 'drafts' ? { allowed: () => true, value: sel, set: setSel } : undefined} empty={empty} />
   </>
 }

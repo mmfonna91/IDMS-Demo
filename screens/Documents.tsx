@@ -96,10 +96,10 @@ export function Documents() {
   }
   const excel = () => { const shown = cols.filter(c => !view.hidden.includes(c.key)); download(`${project.code} document status ${today()}.xlsx`, workbook('Document status', [shown.map(c => c.label), ...arrange(cols, rows, view).map(d => shown.map(c => c.get(d)))])) }
   return <>
-    <div className="head"><h1>Document status</h1>
+    <div className="head many"><h1>Document status</h1><div className="bar acts">
       <button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button>
       <button onClick={() => setBulk(true)}>Bulk submission</button>
-      {canDownload && <button onClick={excel}>Excel download</button>}</div>
+      {canDownload && <button onClick={excel}>Excel download</button>}</div></div>
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
       const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, codes)).length
       return <button key={s} aria-pressed={view.state === s} onClick={() => edit({ state: view.state === s ? '' : s })}><strong>{n.length}</strong><span>{s}</span>{!view.late && late > 0 && <small>{late} overdue</small>}</button>
@@ -116,9 +116,9 @@ export function Documents() {
       </Menu>
       {!same(view, VIEW) && <button className="link" onClick={() => edit({ ...VIEW, sort: undefined })}>Reset</button>}
     </div>
-    <DataTable id="documents" cols={cols} rows={rows} rowKey={d => d.no} view={view} onView={edit} selected={open} onSelect={d => setOpen(d.no)} empty="No documents match."
-      checks={{ allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
-    <p className="hint">Documents still with the client cannot be selected for a new transmittal.</p>
+    <DataTable fill id="documents" cols={cols} rows={rows} rowKey={d => d.no} view={view} onView={edit} selected={open} onSelect={d => setOpen(d.no)} empty="No documents match."
+      checks={{ why: 'Still with the client', allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
+    <p className="hint small">Documents still with the client cannot be selected for a new transmittal.</p>
     <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
     <Bulk open={bulk} onClose={() => setBulk(false)} />
   </>

@@ -29,7 +29,8 @@ button{cursor:pointer}button:hover:not(:disabled){border-color:var(--blue)}butto
 .menu summary::-webkit-details-marker{display:none}.menu summary::after{content:'';margin-left:8px;border:5px solid transparent;border-top-color:currentColor;translate:0 3px}
 .menu{position:relative}.menu>div{position:absolute;right:0;top:100%;z-index:9;width:max-content;max-width:min(300px,90vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:0 0 4px 4px;padding:8px 0;box-shadow:0 12px 30px #0003}
 .menu>div>*{display:flex;align-items:center;min-height:44px;margin:0;padding:6px 18px}.menu>div>a{color:inherit;text-decoration:none}.menu>div>a:hover{background:var(--hover)}.menu p{color:var(--soft);font-size:.93rem}
-main{padding:22px 28px 64px}
+main{padding:0 28px 48px;overflow:auto;position:relative;display:flex;flex-direction:column}main>*{flex:none}main:focus{outline:none}
+.head:has(>h1){position:sticky;top:0;z-index:5;background:var(--bg);padding:20px 0 12px;margin-bottom:6px}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:18px}.head h1{flex:1 1 auto}.head input{flex:0 1 300px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
 .seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:4px 0 0 4px}.seg button+button{border-left:0;border-radius:0 4px 4px 0}.seg [aria-pressed=true]{color:var(--blue);font-weight:700;box-shadow:inset 0 -3px var(--blue-brand)}
@@ -72,10 +73,10 @@ dialog header,dialog footer{display:flex;align-items:center;justify-content:spac
 .projects{list-style:none;margin:0;padding:0;border-top:2px solid var(--blue-brand)}.projects button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) repeat(3,110px);gap:6px 20px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 14px}.projects button:hover{background:var(--hover)}
 .who{display:flex;flex-wrap:wrap;gap:2px 20px;color:var(--soft);font-size:.93rem}.who b{flex:1 0 100%;font-size:1.15rem;color:var(--title)}.num{font-size:.93rem;color:var(--soft)}.num strong{display:block;font-size:1.5rem;line-height:1.1;color:var(--title)}.num.over strong{color:var(--red)}
 /* Layout: top bar, side menu, page */
-.top{position:sticky;top:0;z-index:8}.where{flex:1;display:grid;line-height:1.35;font-size:.93rem;color:var(--soft)}.where b{font-size:1.07rem;color:var(--title)}
+.app{height:100dvh;display:flex;flex-direction:column}.top{position:relative;z-index:8;flex:none}.where{flex:1;display:grid;line-height:1.35;font-size:.93rem;color:var(--soft)}.where b{font-size:1.07rem;color:var(--title)}
 .burger{border:0;padding:0;width:44px;display:grid;gap:5px;place-content:center;margin-left:-10px}.burger i{width:20px;height:2px;background:var(--title)}
-.frame{display:grid;grid-template-columns:15.5rem minmax(0,1fr);align-items:start}.frame.alone,.frame.shut{grid-template-columns:minmax(0,1fr)}.frame.shut>nav{display:none}.frame.alone main{max-width:1100px;width:100%;margin:auto}
-.frame>nav{position:sticky;top:64px;min-height:calc(100dvh - 64px);max-height:calc(100dvh - 64px);overflow:auto;border-right:1px solid var(--line);padding:16px 0;display:flex;flex-direction:column}
+.frame{display:grid;grid-template-columns:15.5rem minmax(0,1fr);;flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}.frame.alone,.frame.shut{grid-template-columns:minmax(0,1fr)}.frame.shut>nav{display:none}.frame.alone main{padding-inline:max(16px,(100% - 1100px)/2)}
+.frame>nav{overflow:auto;border-right:1px solid var(--line);padding:16px 0;display:flex;flex-direction:column}
 .frame>nav h3{font-size:.86rem;color:var(--soft);font-weight:400;margin:16px 0 4px;padding:0 20px}.frame>nav a{display:flex;align-items:center;gap:11px;min-height:38px;padding:6px 20px;color:var(--ink);text-decoration:none;font-size:1rem}.frame>nav a:hover{background:var(--hover)}
 .frame>nav a[aria-current]{color:var(--blue);font-weight:700;box-shadow:inset 4px 0 var(--blue-brand);background:var(--hover)}.frame>nav a span{margin-left:auto;font-size:.86rem;color:var(--soft);font-weight:400}.frame>nav svg{width:1.35rem;flex:none}.frame>nav p{margin:auto 0 0;padding:16px 20px 0;font-size:.86rem;color:var(--soft)}
 /* Dashboard */
@@ -97,10 +98,10 @@ dialog.big{width:min(1240px,calc(100vw - 32px))}.dlg h3{margin:18px 0 4px;font-s
 .settings{max-width:960px}.settings h2{margin:32px 0 10px}.addcode input:first-child{width:110px}.addcode input+input{flex:0 1 320px}.addlog input{flex:1 1 280px}.settings .pickone{white-space:normal}.settings .pickone input{width:90px}
 @media(min-width:901px) and (pointer:fine){button,select,input:not([type=checkbox]),.main,a.main,.menu.box summary{min-height:34px;padding-block:5px}input[type=checkbox]{width:17px;height:17px}td{padding-block:6px}td.short,td:has(.docno){white-space:nowrap}.pick td{white-space:nowrap;max-width:330px;overflow:hidden;text-overflow:ellipsis}
 .checks th.chk,.checks td.chk{position:sticky;left:0;background:#fff;z-index:1}.checks th.chk+th,.checks .filters td.chk+td,.checks td.chk+td{position:sticky;left:44px;background:#fff;z-index:1;box-shadow:1px 0 var(--line)}.pick:hover td{background:var(--hover)}}
-@media(max-width:900px){.top{flex-wrap:wrap;padding-inline:16px;gap:0 12px}.brand{flex:1;padding-block:8px}.where{order:3;flex:1 0 100%;padding-bottom:8px}.where:empty{display:none}.frame{grid-template-columns:minmax(0,1fr)}.frame>nav{display:none}.frame.open>nav{display:flex;position:static;min-height:0;max-height:none;border:0;border-bottom:1px solid var(--line)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.top{flex-wrap:wrap;padding-inline:16px;gap:0 12px}.brand{flex:1;padding-block:8px}.where{order:3;flex:1 0 100%;padding-bottom:8px}.where:empty{display:none}.frame{grid-template-columns:minmax(0,1fr)}.frame>nav{display:none}.frame.open>nav{display:flex;position:absolute;inset:0;z-index:7;background:var(--bg);border:0}.frame{position:relative}.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){.sheet{grid-template-columns:minmax(0,1fr)}.states{display:grid;grid-template-columns:1fr 1fr}}
 @media(max-width:700px){
-main{padding:18px 16px 48px}
+main{padding:0 16px 48px}.head:has(>h1){padding-top:14px}
 .projects button{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 4px}.who{grid-column:1/-1}.row{grid-template-columns:minmax(0,1fr)}.row>label{padding:0}
 .states button{padding:10px 12px}.tools2>input{flex:1 1 100%}.bars>div{grid-template-columns:minmax(0,1fr);gap:3px}.files li{grid-template-columns:minmax(0,1fr) auto}.files li span{grid-row:2}.scroll tr.group{padding:0}.scroll .group td{display:block}.scroll td>select{justify-self:stretch}
 
@@ -109,4 +110,14 @@ main{padding:18px 16px 48px}
 /* Phones zoom in on fields smaller than 16px. */
 @media(max-width:900px){input:not([type=checkbox]),select,.filters input,.filters select{font-size:16px}.frame>nav a{min-height:44px}}
 .where a{white-space:nowrap}td{vertical-align:middle}
-@media(max-width:900px){td .docno{white-space:normal;overflow-wrap:anywhere}}
+@media(max-width:700px){.head.many{display:contents}.head.many h1{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px}.acts{margin-bottom:14px}
+td .docno{white-space:normal;overflow-wrap:anywhere}}
+/* Tables that fill the page: rows scroll under the column headings. Cards on a phone scroll with the page. */
+@media(min-width:701px){main:has(>.fill){padding-bottom:14px}.fill{flex:1 0 270px;min-height:270px;display:flex;flex-direction:column}.fill .scroll{flex:0 1 auto;min-height:0;overflow:auto}.fill thead{position:sticky;top:0;z-index:3;background:var(--bg)}
+.fill thead tr:last-child>*{border-bottom:0;box-shadow:inset 0 -2px var(--blue-brand)}.fill thead tr:last-child>.chk+*{box-shadow:inset 0 -2px var(--blue-brand),1px 0 var(--line)}.hint.small{display:none}td .docno{white-space:nowrap}main:has(>.fill) .states button{display:flex;align-items:center;gap:8px;padding:7px 14px}main:has(>.fill) .states strong{font-size:1.4rem}main:has(>.fill) .states small{align-self:center;margin-left:auto}}
+.head:has(>h1)::after{content:'';position:absolute;inset:100% 0 auto;height:8px;background:linear-gradient(#fff,#fff0);pointer-events:none}
+/* A phone on its side is too low for a fixed title. */
+@media(max-height:480px){.head:has(>h1){position:static}.head:has(>h1)::after{display:none}}
+@media print{.app,.frame,main,.fill,.scroll{display:block;height:auto;overflow:visible}.frame>nav{display:none}}
+.checks .chk{min-width:44px;max-width:44px;padding-inline:12px 8px}
+.acts{margin:0}@media(max-width:700px){.acts{margin-bottom:14px}}.checks .pick:hover td.chk,.checks .pick:hover td.chk+td{background:var(--hover)}

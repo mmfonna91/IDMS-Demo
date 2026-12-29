@@ -1,5 +1,5 @@
 'use client'
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 export interface Col<T> {
   key: string
@@ -17,8 +17,10 @@ export interface Col<T> {
 export interface TableView { f: Record<string, string>; sort?: { key: string; desc?: boolean }; group?: string; hidden?: string[]; size?: number }
 interface Props<T> {
   id: string; cols: Col<T>[]; rows: T[]; rowKey: (r: T) => string; pageSize?: number; empty?: string; filters?: boolean
-  selected?: string; onSelect?: (r: T) => void; checks?: { allowed: (r: T) => boolean; value: string[]; set: (v: string[]) => void }
+  selected?: string; onSelect?: (r: T) => void; checks?: { allowed: (r: T) => boolean; why?: string; value: string[]; set: (v: string[]) => void }
   start?: { key: string; desc?: boolean }
+  /** Takes the rest of the page height and scrolls its rows under fixed column headings. */
+  fill?: boolean
   /** Pass both to keep the table's settings outside it. */
   view?: TableView; onView?: (p: Partial<TableView>) => void
 }
@@ -33,7 +35,7 @@ export function arrange<T>(cols: Col<T>[], rows: T[], { f, sort, group }: TableV
   return out.sort((a, b) => (g ? cmp(g(a), g(b)) : 0) || (v ? cmp(v(a), v(b)) * (sort!.desc ? -1 : 1) : 0))
 }
 
-export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'No data to display', filters = true, selected, onSelect, checks, start, view, onView }: Props<T>) {
+export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'No data to display', filters = true, selected, onSelect, checks, start, fill, view, onView }: Props<T>) {
   const [local, setLocal] = useState<TableView>({ f: {}, sort: start })
   const v = view || local, set = onView || ((p: Partial<TableView>) => setLocal(x => ({ ...x, ...p })))
   const [page, setPage] = useState(0), [shut, setShut] = useState<string[]>([])
@@ -46,11 +48,13 @@ export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'N
   const flat = g ? list.filter((r, i) => !shut.includes(name(r)) || !i || name(list[i - 1]) !== name(r)) : list
   const pages = Math.max(1, Math.ceil(flat.length / size)), at = Math.min(page, pages - 1)
   const shown = flat.slice(at * size, (at + 1) * size)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { box.current?.scrollTo({ top: 0 }) }, [at, f, sort, size, v.group])
   const active = Object.values(f).some(Boolean), span = seen.length + (checks ? 1 : 0)
   const filter = (key: string, value: string) => { setPage(0); set({ f: { ...f, [key]: value } }) }
   const can = checks ? shown.filter(checks.allowed).map(rowKey) : [], all = can.length > 0 && can.every(k => checks!.value.includes(k))
-  return <div className="grid">
-    <div className="scroll" tabIndex={0} role="region" aria-label={`${id} table`}>
+  return <div className={fill ? 'grid fill' : 'grid'}>
+    <div className="scroll" ref={box} tabIndex={0} role="region" aria-label={`${id} table`}>
       <table className={checks ? 'checks' : undefined}>
         <thead>
           <tr>{checks && <th className="chk"><input type="checkbox" aria-label="Select all on this page" disabled={!can.length} checked={all} onChange={() => checks.set(all ? checks.value.filter(k => !can.includes(k)) : [...new Set([...checks.value, ...can])])} /></th>}
@@ -66,7 +70,7 @@ export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'N
             return <Fragment key={k}>
               {head && <tr className="group"><td colSpan={span}><button aria-expanded={!closed} onClick={() => setShut(closed ? shut.filter(x => x !== head) : [...shut, head])}>{head} <span>{totals.get(head)}</span></button></td></tr>}
               {!closed && <tr aria-selected={onSelect ? selected === k : undefined} className={onSelect ? 'pick' : undefined} onClick={onSelect && (() => onSelect(r))}>
-                {checks && <td className="chk" onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${k}`} disabled={!checks.allowed(r)} checked={checks.value.includes(k)} onChange={e => checks.set(e.target.checked ? [...checks.value, k] : checks.value.filter(x => x !== k))} /></td>}
+                {checks && <td className="chk" onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${k}`} disabled={!checks.allowed(r)} title={checks.allowed(r) ? undefined : checks.why} checked={checks.value.includes(k)} onChange={e => checks.set(e.target.checked ? [...checks.value, k] : checks.value.filter(x => x !== k))} /></td>}
                 {seen.map(c => { const t = c.get(r); return <td key={c.key} data-l={c.label} title={onSelect && t.length > 30 ? t : undefined} className={(c.wide ? 'wide ' : '') + (t ? t.length < 45 ? 'short' : '' : 'blank')}>{c.cell ? c.cell(r) : t}</td> })}</tr>}
             </Fragment>
           })}

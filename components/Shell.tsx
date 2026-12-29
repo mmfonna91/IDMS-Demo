@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ME, type State } from '@/lib/model.ts'
 import { Logo, Menu } from './bits.tsx'
 import { A, useNav, useProjects } from '@/lib/store.tsx'
@@ -14,10 +14,10 @@ const ICONS: Record<string, string> = {
 }
 const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={ICONS[n]} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" /></svg>
 
-function Side({ trns }: State) {
+function Side({ trns, onPick }: State & { onPick: () => void }) {
   const n = (f: (t: State['trns'][number]) => boolean) => trns.filter(f).length
   const link = (to: string, icon: string, label: string, count?: number) => <A to={to}><Icon n={icon} />{label}{count ? <span>{count}</span> : null}</A>
-  return <nav aria-label="Main">
+  return <nav aria-label="Main" onClick={onPick}>
     {link('/home', 'dashboard', 'Dashboard')}
     <h3>Documents</h3>
     {link('/documents', 'documents', 'Document status')}
@@ -35,12 +35,16 @@ export function Shell({ children }: { children: ReactNode }) {
   const { path } = useNav(), { data, choose } = useProjects()
   // Until someone presses the menu button, the screen width decides: open on a desktop, closed on a phone.
   const [open, setOpen] = useState<boolean | null>(null)
-  useEffect(() => { if (matchMedia('(max-width:900px)').matches) setOpen(null) }, [path])
+  const narrow = () => { if (matchMedia('(max-width:900px)').matches) setOpen(null) }
+  useEffect(narrow, [path])
+  // Only the page content scrolls, so a new page starts at its own top and takes the arrow and page keys.
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => { main.current?.scrollTo(0, 0); main.current?.focus({ preventScroll: true }) }, [path, data.current])
   if (path === '/') return <>{children}</>
   const state = data.projects[data.current]
   // Any address opened before a project is chosen leads to the project list first.
   const choosing = !state || path === '/projects'
-  return <>
+  return <div className="app">
     <header className="top">
       {!choosing && <button className="burger" aria-label="Show or hide the menu" onClick={() => setOpen(o => !(o ?? !matchMedia('(max-width:900px)').matches))}><i /><i /><i /></button>}
       <A to={state ? '/home' : '/projects'} className="brand" aria-label="IDMS home"><Logo /></A>
@@ -48,8 +52,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <Menu label="Account"><p>{ME}</p>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => choose('')}>Log out</A></Menu>
     </header>
     <div className={`frame${open === null ? '' : open ? ' open' : ' shut'}${choosing ? ' alone' : ''}`}>
-      {!choosing && <Side {...state} />}
-      <main key={data.current}>{choosing ? <Projects /> : children}</main>
+      {!choosing && <Side {...state} onPick={narrow} />}
+      <main key={data.current} ref={main} tabIndex={-1}>{choosing ? <Projects /> : children}</main>
     </div>
-  </>
+  </div>
 }
