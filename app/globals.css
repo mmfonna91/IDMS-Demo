@@ -68,10 +68,12 @@ dialog header,dialog footer{display:flex;align-items:center;justify-content:spac
 .login{min-height:100%;display:grid;border-bottom:clamp(20px,9vh,80px) solid var(--blue-brand)}
 .signin{display:grid;align-content:center;justify-content:center;grid-template-columns:minmax(0,380px);gap:36px;padding:32px 24px}.signin .logo img{font-size:84px}.signin form{display:grid;gap:6px;max-width:380px;width:100%}.signin h2{font-size:28px}.signin p{color:var(--soft);margin:6px 0 10px}.signin label{margin-top:8px;font-weight:500}.signin .main{margin-top:18px}.signin .link{justify-self:start}
 .pending{max-width:60ch}
+.projects{list-style:none;margin:0;padding:0;border-top:2px solid var(--blue-brand)}.projects button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) repeat(3,110px);gap:6px 20px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 14px}.projects button:hover{background:var(--hover)}
+.who{display:flex;flex-wrap:wrap;gap:2px 20px;color:var(--soft);font-size:14px}.who b{flex:1 0 100%;font-size:18px;color:var(--title)}.num{font-size:14px;color:var(--soft)}.num strong{display:block;font-size:26px;line-height:1.1;color:var(--title)}.num.over strong{color:var(--red)}
 @media(max-width:1000px){.sheet{grid-template-columns:minmax(0,1fr)}.states{display:grid;grid-template-columns:1fr 1fr}}
 @media(max-width:700px){
 main{padding:18px 16px 48px}.top{flex-wrap:wrap;padding-inline:16px;gap:0 12px}.top nav{order:3;flex:1 0 100%;margin-inline:-16px}.top nav>a,.top nav summary{padding-inline:12px;min-height:48px;font-size:15px}.brand{flex:1}.top nav .menu>div{left:auto;right:0}
-.project{padding-inline:16px}.project span:last-child{margin-left:0}.row{grid-template-columns:minmax(0,1fr)}.row>label{padding:0}
+.projects button{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 4px}.who{grid-column:1/-1}.project{padding-inline:16px}.project span:last-child{margin-left:0}.row{grid-template-columns:minmax(0,1fr)}.row>label{padding:0}
 .states button{padding:10px 12px}.states strong{font-size:28px}.head input{flex:1 1 100%}
 
 .scroll thead tr:first-child,.scroll .filters{display:none}.scroll table,.scroll tbody{display:block}.scroll tr{display:block;padding:10px 0;border-top:1px solid var(--line)}.scroll td{display:grid;grid-template-columns:116px minmax(0,1fr);gap:10px;border:0;padding:4px 10px;overflow-wrap:anywhere}.scroll td[data-l]::before{content:attr(data-l);color:var(--soft)}

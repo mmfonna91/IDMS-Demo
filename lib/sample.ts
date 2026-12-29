@@ -1,4 +1,4 @@
-import { addDays, DISCIPLINES, DOCON, ME, PROJECT, today, type Code, type Doc, type Purpose, type State, type Transmittal } from './model.ts'
+import { addDays, DISCIPLINES, DOCON, ME, PROJECTS, today, type Code, type Doc, type Project, type Purpose, type State, type Transmittal } from './model.ts'
 
 /** Invented data. Replace this module with API calls when the server exists. */
 const TITLES: Record<string, string[]> = {
@@ -25,17 +25,18 @@ export const CONTACTS = [
   { email: 'project.manager@contractor.example', role: 'Project', discipline: 'Project' },
 ]
 export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, vendor: 'Vendor (sample)', pics: [ME, 'engineer@vendor.example'] }))
-export const subjectFor = (d: string) => `${PROJECT.code} | ${d} documents`
+export const subjectFor = (p: Project, d: string) => `${p.code} | ${d} documents`
 
-export function sampleState(): State {
+export function sampleState(project: Project): State {
+  const at = PROJECTS.indexOf(project)
   const now = today(), docs: Doc[] = [], trns: Transmittal[] = []
   // Submissions made on one day in one discipline travel in one transmittal, as they would in practice.
   const batches = new Map<string, { d: string; day: number; rows: { doc: Doc; rev: number; code?: Code; reply?: number }[] }>()
   const codes: (Code | undefined)[] = ['AP', undefined, 'AC', 'AP', undefined, 'RE', 'NC', 'AP', 'AC', undefined, 'AP']
-  let n = 0
-  for (const [d, titles] of Object.entries(TITLES)) titles.forEach((title, i) => {
+  let n = at * 3
+  for (const [d, titles] of Object.entries(TITLES)) titles.slice(0, titles.length - at).forEach((title, i) => {
     const doc: Doc = {
-      no: `TB-${DISCIPLINES[d]}-${kind(title)}-${String(i + 1).padStart(4, '0')}`,
+      no: `${project.prefix}-${DISCIPLINES[d]}-${kind(title)}-${String(i + 1).padStart(4, '0')}`,
       vendorNo: `VD-${1200 + n}`, title, discipline: d, plan: addDays(now, -150 + (i % 5) * 7), revs: [],
     }
     docs.push(doc)
@@ -54,14 +55,14 @@ export function sampleState(): State {
   })
   const seq: Record<string, number> = {}
   for (const b of [...batches.values()].sort((x, y) => x.day - y.day)) {
-    const no = `${PROJECT.code}-${DISCIPLINES[b.d]}-VND-CTR-T-${String(seq[b.d] = (seq[b.d] || 0) + 1).padStart(4, '0')}`
+    const no = `${project.code}-${DISCIPLINES[b.d]}-VND-CTR-T-${String(seq[b.d] = (seq[b.d] || 0) + 1).padStart(4, '0')}`
     const sent = addDays(now, b.day), due = addDays(sent, 14), lead = `${REVIEWER[b.d]}@contractor.example`
     const base = { discipline: b.d, cc: DOCON, type: 'Public' as const, attachments: [] }
     const items = b.rows.map(({ doc, rev }) => {
       const purpose: Purpose = rev === 0 ? 'IFA' : rev === 1 ? 'IFI' : 'IFC', r = `${rev}A`
       return { file: `${doc.no}_${r}_${purpose}.pdf`, docNo: doc.no, title: doc.title, rev: r, purpose, due, remark: '' }
     })
-    trns.push({ ...base, id: `t${trns.length + 1}`, no, dir: 'Vendor to contractor', subject: subjectFor(b.d), from: ME, to: [lead], sent, due, status: 'Sent', items, body: '<p>Dear all,</p><p>Please find the attached documents for your review.</p>' })
+    trns.push({ ...base, id: `t${trns.length + 1}`, no, dir: 'Vendor to contractor', subject: subjectFor(project, b.d), from: ME, to: [lead], sent, due, status: 'Sent', items, body: '<p>Dear all,</p><p>Please find the attached documents for your review.</p>' })
     const byReply = new Map<number, number[]>()
     b.rows.forEach((x, i) => { if (x.reply) byReply.set(x.reply, [...(byReply.get(x.reply) || []), i]) })
     b.rows.forEach((x, i) => { const it = items[i]; x.doc.revs.unshift({ transmittal: no, prevDue: x.doc.revs[0]?.nextDue || x.doc.plan, sent, rev: it.rev, purpose: it.purpose, due, file: it.file }) });
@@ -72,15 +73,15 @@ export function sampleState(): State {
         Object.assign(r, { responded, returnNo, code, nextDue: code === 'AP' || code === 'NC' ? undefined : nextDue, comment: COMMENT[code!], returnFile: r.file.replace('.pdf', `_${code}.pdf`) })
         return { ...items[i], file: r.returnFile!, remark: code! }
       })
-      trns.push({ ...base, id: `t${trns.length + 1}`, no: returnNo, dir: 'Contractor to vendor', subject: `${subjectFor(b.d)} (return)`, from: lead, to: [ME], sent: responded, due: nextDue, status: 'FYI', items: back, body: '<p>Dear vendor,</p><p>The reviewed documents are returned with their review codes. Please act on the comments by the due date.</p>' })
+      trns.push({ ...base, id: `t${trns.length + 1}`, no: returnNo, dir: 'Contractor to vendor', subject: `${subjectFor(project, b.d)} (return)`, from: lead, to: [ME], sent: responded, due: nextDue, status: 'FYI', items: back, body: '<p>Dear vendor,</p><p>The reviewed documents are returned with their review codes. Please act on the comments by the due date.</p>' })
     })
   }
   trns.push({
-    id: 'draft1', no: '', dir: 'Vendor to contractor', discipline: 'Instrument', subject: subjectFor('Instrument'), from: ME,
+    id: 'draft1', no: '', dir: 'Vendor to contractor', discipline: 'Instrument', subject: subjectFor(project, 'Instrument'), from: ME,
     to: ['instrument.lead@contractor.example'], cc: [], sent: '', due: addDays(now, 14), type: 'Public', status: 'Draft', items: [], attachments: [],
     body: '<p>Dear all,</p><p>Please find the attached instrument documents for your review.</p>',
   })
-  return { docs, trns }
+  return { project, docs, trns }
 }
 
 /** Two valid names and one invalid one, so the upload checks can be tried without real files. */

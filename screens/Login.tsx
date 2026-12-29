@@ -18,7 +18,7 @@ const submits = (run: () => void) => {
 export function Login() {
   const { go } = useNav()
   const [forgot, setForgot] = useState(false), [sent, setSent] = useState(false)
-  const login = submits(() => go('/home')), recover = submits(() => setSent(true))
+  const login = submits(() => go('/projects')), recover = submits(() => setSent(true))
   return <div className="login">
     <section className="signin">
       <h1><Logo /></h1>
@@ -29,7 +29,7 @@ export function Login() {
         <button type="button" className="link" onClick={() => { setForgot(false); setSent(false) }}>Back to log in</button>
       </form> : <form {...login.form}>
         <h2>IDMS log in</h2>
-        <p>Design preview. Do not enter a real password: nothing is checked, and Log in opens the sample project.</p>
+        <p>Design preview. Do not enter a real password: nothing is checked, and Log in opens the sample projects.</p>
         <label htmlFor="l-user">User name</label><input id="l-user" autoComplete="off" /><label htmlFor="l-pass">Password</label><input id="l-pass" type="password" autoComplete="off" />
         <button {...login.button}>Log in</button><button type="button" className="link" onClick={() => setForgot(true)}>Forgot password</button>
       </form>}

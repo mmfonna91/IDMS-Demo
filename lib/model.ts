@@ -94,25 +94,34 @@ export function readFileName(file: string, docs: Doc[], discipline: string, take
   return { item: { file, docNo: no, title: doc.title, rev, purpose } }
 }
 
-export const PROJECT = { code: '24117', name: 'Tanjung Baru Gas Engine Power Plant 60 MW', employer: 'PT Contoh Energi' }
+export interface Project { code: string; prefix: string; name: string; employer: string }
+/** Invented projects. */
+export const PROJECTS: Project[] = [
+  { code: '24117', prefix: 'TB', name: 'Tanjung Baru Gas Engine Power Plant 60 MW', employer: 'PT Contoh Energi' },
+  { code: '25042', prefix: 'SR', name: 'Sungai Rimba Gas Processing Plant Upgrade', employer: 'PT Contoh Gas' },
+  { code: '25108', prefix: 'PK', name: 'Pulau Karang LNG Receiving Terminal', employer: 'PT Contoh Terminal' },
+  { code: '26015', prefix: 'BM', name: 'Bukit Merah Substation 150 kV', employer: 'PT Contoh Listrik' },
+]
 export const ME = 'docon@vendor.example'
 export const DOCON = ['doc.control@contractor.example', 'doc.control2@contractor.example']
 export const DISCIPLINES: Record<string, string> = {
   Process: 'PRS', Instrument: 'INC', 'Mechanical rotating': 'ROT', 'Mechanical static': 'STA', Electrical: 'ELE', Piping: 'PIP',
 }
-export const nextNumber = (trns: Transmittal[], discipline: string) => {
+export const nextNumber = (project: Project, trns: Transmittal[], discipline: string) => {
   const used = trns.filter(t => t.dir === 'Vendor to contractor' && t.discipline === discipline && t.no).map(t => Number(t.no.slice(-4)))
-  return `${PROJECT.code}-${DISCIPLINES[discipline]}-VND-CTR-T-${String(Math.max(0, ...used) + 1).padStart(4, '0')}`
+  return `${project.code}-${DISCIPLINES[discipline]}-VND-CTR-T-${String(Math.max(0, ...used) + 1).padStart(4, '0')}`
 }
 
-export interface State { docs: Doc[]; trns: Transmittal[] }
+/** Everything that belongs to one project. */
+export interface State { project: Project; docs: Doc[]; trns: Transmittal[] }
 
 /** Sending gives the draft its number and adds a revision to each document in it. */
 export function sendDraft(s: State, id: string): State {
   const t = s.trns.find(x => x.id === id)
   if (!t || t.status !== 'Draft') return s
-  const no = nextNumber(s.trns, t.discipline), sent = today()
+  const no = nextNumber(s.project, s.trns, t.discipline), sent = today()
   return {
+    ...s,
     trns: s.trns.map(x => x.id === id ? { ...x, no, sent, status: 'Sent' } : x),
     docs: s.docs.map(d => {
       const i = t.items.find(x => x.docNo === d.no)

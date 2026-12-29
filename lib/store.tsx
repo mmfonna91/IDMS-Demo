@@ -1,19 +1,27 @@
 'use client'
 import { createContext, useContext, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from 'react'
-import type { State } from './model.ts'
+import { PROJECTS, type State } from './model.ts'
 import { sampleState } from './sample.ts'
 
-type Store = State & { set: (f: (s: State) => State) => void }
-const Ctx = createContext<Store | null>(null)
-export const useStore = () => useContext(Ctx)!
+/** `current` is empty until the person has chosen a project. */
+export interface Data { current: string; projects: Record<string, State> }
+interface All { data: Data; choose: (code: string) => void; set: (f: (s: State) => State) => void }
+const Ctx = createContext<All | null>(null)
+export const useProjects = () => useContext(Ctx)!
+/** The chosen project's data. The shell shows the project list first, so screens always have one. */
+export const useStore = () => { const { data, set } = useProjects(); return { ...data.projects[data.current], set } }
 
 /** Holds the sample data in memory. The dates are relative to today, so it is built in the browser only. */
-export function StoreProvider({ children, initial, onChange }: { children: ReactNode; initial?: State; onChange?: (s: State) => void }) {
-  const [s, set] = useState<State | null>(initial ?? null)
-  useEffect(() => { if (!s) set(sampleState()) }, [s])
-  useEffect(() => { if (s) onChange?.(s) }, [s, onChange])
-  if (!s) return null
-  return <Ctx.Provider value={{ ...s, set: f => set(x => f(x!)) }}>{children}</Ctx.Provider>
+export function StoreProvider({ children, initial, onChange }: { children: ReactNode; initial?: Data; onChange?: (d: Data) => void }) {
+  const [data, setData] = useState<Data | null>(initial ?? null)
+  useEffect(() => { if (!data) setData({ current: '', projects: Object.fromEntries(PROJECTS.map(p => [p.code, sampleState(p)])) }) }, [data])
+  useEffect(() => { if (data) onChange?.(data) }, [data, onChange])
+  if (!data) return null
+  return <Ctx.Provider value={{
+    data,
+    choose: current => setData(d => ({ ...d!, current })),
+    set: f => setData(d => ({ ...d!, projects: { ...d!.projects, [d!.current]: f(d!.projects[d!.current]) } })),
+  }}>{children}</Ctx.Provider>
 }
 
 /** Screens navigate through this, so they run both under Next.js and in the single-page preview. */

@@ -22,6 +22,7 @@ const VD: Col<Doc>[] = [
 ]
 
 function Header({ t, edit, errors }: { t: Transmittal; edit: (p: Partial<Transmittal>) => void; errors: Record<string, string> }) {
+  const { project } = useStore()
   const [pick, setPick] = useState<'' | 'po' | 'to' | 'cc'>(''), [chosen, setChosen] = useState<string[]>([])
   const people = (k: 'to' | 'cc', label: string) => <Row label={label}>
     <div className="people">{t[k].map(e => <span key={e}>{e}<button aria-label={`Remove ${e}`} onClick={() => edit({ [k]: t[k].filter(x => x !== e) })}>×</button></span>)}
@@ -43,7 +44,7 @@ function Header({ t, edit, errors }: { t: Transmittal; edit: (p: Partial<Transmi
     </div>
     <Dialog title="Choose PO" open={pick === 'po'} onClose={() => setPick('')}>
       {t.items.length > 0 && <p>Choosing another PO removes the documents already added to this draft.</p>}
-      <DataTable id="po" cols={PO_COLS} rows={PO_LIST} rowKey={p => p.discipline} selected={t.discipline} onSelect={p => { edit({ discipline: p.discipline, subject: !t.subject || t.subject === subjectFor(t.discipline) ? subjectFor(p.discipline) : t.subject, items: p.discipline === t.discipline ? t.items : [] }); setPick('') }} />
+      <DataTable id="po" cols={PO_COLS} rows={PO_LIST} rowKey={p => p.discipline} selected={t.discipline} onSelect={p => { edit({ discipline: p.discipline, subject: !t.subject || t.subject === subjectFor(project, t.discipline) ? subjectFor(project, p.discipline) : t.subject, items: p.discipline === t.discipline ? t.items : [] }); setPick('') }} />
     </Dialog>
     <Dialog title={pick === 'cc' ? 'Choose CC' : 'Choose To'} open={pick === 'to' || pick === 'cc'} onClose={() => setPick('')}
       foot={<button className="main" onClick={() => { edit({ [pick]: chosen }); setPick('') }}>Use {chosen.length} selected</button>}>

@@ -15,7 +15,7 @@ Perlu Node.js 22.18 atau lebih baru.
 - `screens/`: satu file per layar.
 - `components/`: menu, tabel, dialog, editor pesan.
 - `lib/model.ts`: tipe data dan aturan.
-- `lib/sample.ts`: data contoh fiktif. Bagian ini yang diganti dengan panggilan API.
+- `lib/sample.ts`: data contoh fiktif, terpisah untuk setiap proyek di `PROJECTS` (`lib/model.ts`). Bagian ini yang diganti dengan panggilan API.
 - `app/`: alamat halaman Next.js. Warna tema ada di awal `app/globals.css`.
 - `public/`: logo. Tulisan MiCE berasal dari Company Profile 2026; tulisan Enjinering disusun sendiri. Ganti dengan file logo resmi jika ada.
 

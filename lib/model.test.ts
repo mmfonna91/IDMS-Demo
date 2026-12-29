@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, delay, docState, readFileName, sendDraft, today } from './model.ts'
+import { addDays, delay, docState, PROJECTS, readFileName, sendDraft, today } from './model.ts'
 import { sampleFiles, sampleState } from './sample.ts'
 
-const s = sampleState()
+const s = sampleState(PROJECTS[0])
 const reason = (r: ReturnType<typeof readFileName>) => 'error' in r ? r.error : ''
 
 test('delay counts calendar days after the due date', () => {
@@ -11,12 +11,16 @@ test('delay counts calendar days after the due date', () => {
   assert.equal(delay('2025-03-20', '2025-03-06'), 'On time')
   assert.equal(addDays('2024-02-28', 2), '2024-03-01')
 })
-test('sample data covers every document state and is consistent', () => {
-  assert.equal(new Set(s.docs.map(docState)).size, 4)
-  assert.equal(new Set(s.docs.map(d => d.no)).size, s.docs.length)
-  assert.equal(new Set(s.trns.map(t => t.no)).size, s.trns.length)
-  for (const t of s.trns) assert.ok(t.sent <= today(), `${t.no} is dated in the future`)
-  for (const d of s.docs) for (const r of d.revs) assert.ok(s.trns.some(t => t.no === r.transmittal))
+test('every sample project covers all document states and is consistent', () => {
+  for (const p of PROJECTS) {
+    const s = sampleState(p)
+    assert.equal(new Set(s.docs.map(docState)).size, 4, p.code)
+    assert.equal(new Set(s.docs.map(d => d.no)).size, s.docs.length)
+    assert.equal(new Set(s.trns.map(t => t.no)).size, s.trns.length)
+    assert.ok(sampleFiles(s.docs, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
+    for (const t of s.trns) { assert.ok(t.sent <= today(), `${t.no} is dated in the future`); assert.ok(!t.no || t.no.startsWith(p.code)) }
+    for (const d of s.docs) for (const r of d.revs) assert.ok(s.trns.some(t => t.no === r.transmittal))
+  }
 })
 test('file names are checked against the format and the document list', () => {
   const d = s.docs.find(x => x.discipline === 'Instrument' && x.revs.length)!
