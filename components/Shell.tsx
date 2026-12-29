@@ -44,7 +44,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <header className="top">
       {!choosing && <button className="burger" aria-label="Show or hide the menu" onClick={() => setOpen(o => !(o ?? !matchMedia('(max-width:900px)').matches))}><i /><i /><i /></button>}
       <A to={state ? '/home' : '/projects'} className="brand" aria-label="IDMS home"><Logo /></A>
-      {choosing ? <span className="where" /> : <div className="where"><b>{state.project.name}</b><span>Project no. {state.project.code}, {state.project.employer}. <A to="/projects">Change project</A></span></div>}
+      {choosing ? <span className="where" /> : <div className="where"><b>{state.project.name}</b><span>Project no. {state.project.code}, client: {state.project.client}. <A to="/projects">Change project</A></span></div>}
       <Menu label="Account"><p>{ME}</p>{!choosing && <A to="/pending/password">Change password</A>}<A to="/" onClick={() => choose('')}>Log out</A></Menu>
     </header>
     <div className={`frame${open === null ? '' : open ? ' open' : ' shut'}${choosing ? ' alone' : ''}`}>

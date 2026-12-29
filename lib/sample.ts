@@ -17,14 +17,14 @@ const REVIEWER: Record<string, string> = {
 }
 export const CONTACTS = [
   ...Object.entries(REVIEWER).flatMap(([d, u]) => [
-    { email: `${u}@contractor.example`, role: 'Lead engineer', discipline: d },
-    { email: `${u.replace('lead', 'engineer')}@contractor.example`, role: 'Engineer', discipline: d },
+    { email: `${u}@client.example`, role: 'Lead engineer', discipline: d },
+    { email: `${u.replace('lead', 'engineer')}@client.example`, role: 'Engineer', discipline: d },
   ]),
   { email: DOCON[0], role: 'Lead', discipline: 'Document control' },
-  { email: 'project.manager@contractor.example', role: 'Project', discipline: 'Project' },
+  { email: 'project.manager@client.example', role: 'Project', discipline: 'Project' },
 ]
-export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, vendor: 'Vendor (sample)', pics: [ME, 'engineer@vendor.example'] }))
-export const leadOf = (discipline: string) => `${REVIEWER[discipline]}@contractor.example`
+export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, consultant: 'MiCE Enjinering', pics: [ME, 'engineer@mice.example'] }))
+export const leadOf = (discipline: string) => `${REVIEWER[discipline]}@client.example`
 
 export function sampleState(project: Project): State {
   const at = PROJECTS.indexOf(project)
@@ -36,7 +36,7 @@ export function sampleState(project: Project): State {
   for (const [d, titles] of Object.entries(TITLES)) titles.slice(0, titles.length - at).forEach((title, i) => {
     const doc: Doc = {
       no: `${project.prefix}-${DISCIPLINES[d]}-${kind(title)}-${String(i + 1).padStart(4, '0')}`,
-      vendorNo: `VD-${1200 + n}`, title, discipline: d, plan: addDays(now, -150 + (i % 5) * 7), revs: [],
+      ownNo: `MC-${1200 + n}`, title, discipline: d, plan: addDays(now, -150 + (i % 5) * 7), revs: [],
     }
     docs.push(doc)
     const last = codes[n % codes.length], rounds = n % 9 === 8 ? 0 : 1 + (n % 3)
@@ -54,14 +54,14 @@ export function sampleState(project: Project): State {
   })
   const seq: Record<string, number> = {}
   for (const b of [...batches.values()].sort((x, y) => x.day - y.day)) {
-    const no = `${project.code}-${DISCIPLINES[b.d]}-VND-CTR-T-${String(seq[b.d] = (seq[b.d] || 0) + 1).padStart(4, '0')}`
+    const no = `${project.code}-${DISCIPLINES[b.d]}-CST-CLT-T-${String(seq[b.d] = (seq[b.d] || 0) + 1).padStart(4, '0')}`
     const sent = addDays(now, b.day), due = addDays(sent, 14), lead = leadOf(b.d)
     const base = { discipline: b.d, cc: DOCON, type: 'Public' as const, attachments: [] }
     const items = b.rows.map(({ doc, rev }) => {
       const purpose: Purpose = rev === 0 ? 'IFA' : rev === 1 ? 'IFI' : 'IFC', r = `${rev}A`
       return { file: `${doc.no}_${r}_${purpose}.pdf`, docNo: doc.no, title: doc.title, rev: r, purpose, due, remark: '' }
     })
-    trns.push({ ...base, id: `t${trns.length + 1}`, no, dir: 'Vendor to contractor', subject: subjectFor(project, b.d), from: ME, to: [lead], sent, due, status: 'Sent', items, body: '<p>Dear all,</p><p>Please find the attached documents for your review.</p>' })
+    trns.push({ ...base, id: `t${trns.length + 1}`, no, dir: 'Consultant to client', subject: subjectFor(project, b.d), from: ME, to: [lead], sent, due, status: 'Sent', items, body: '<p>Dear all,</p><p>Please find the attached documents for your review.</p>' })
     const byReply = new Map<number, number[]>()
     b.rows.forEach((x, i) => { if (x.reply) byReply.set(x.reply, [...(byReply.get(x.reply) || []), i]) })
     b.rows.forEach((x, i) => { const it = items[i]; x.doc.revs.unshift({ transmittal: no, prevDue: x.doc.revs[0]?.nextDue || x.doc.plan, sent, rev: it.rev, purpose: it.purpose, due, file: it.file }) });
@@ -72,7 +72,7 @@ export function sampleState(project: Project): State {
         Object.assign(r, { responded, returnNo, code, nextDue: closes ? undefined : nextDue, comment: COMMENT[at!], returnFile: r.file.replace('.pdf', `_${code}.pdf`) })
         return { ...items[i], file: r.returnFile!, remark: code }
       })
-      trns.push({ ...base, id: `t${trns.length + 1}`, no: returnNo, dir: 'Contractor to vendor', subject: `${subjectFor(project, b.d)} (return)`, from: lead, to: [ME], sent: responded, due: nextDue, status: 'FYI', items: back, body: '<p>Dear vendor,</p><p>The reviewed documents are returned with their review codes. Please act on the comments by the due date.</p>' })
+      trns.push({ ...base, id: `t${trns.length + 1}`, no: returnNo, dir: 'Client to consultant', subject: `${subjectFor(project, b.d)} (return)`, from: lead, to: [ME], sent: responded, due: nextDue, status: 'FYI', items: back, body: '<p>Dear MiCE team,</p><p>The reviewed documents are returned with their review codes. Please act on the comments by the due date.</p>' })
     })
   }
   trns.push(draft(project, 'Instrument', { id: 'draft1', to: [leadOf('Instrument')], body: '<p>Dear all,</p><p>Please find the attached instrument documents for your review.</p>' }))

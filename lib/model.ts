@@ -1,7 +1,7 @@
 export type Purpose = 'IFA' | 'IFI' | 'IFC'
-/** One review code of a project. `closes` ends the review; otherwise the document goes back to the vendor. */
+/** One review code of a project. `closes` ends the review; otherwise the document goes back to the consultant. */
 export interface ReviewCode { code: string; label: string; closes: boolean }
-export type DocState = 'Not submitted' | 'Open contractor' | 'Open vendor' | 'Ready for final'
+export type DocState = 'Not submitted' | 'Open client' | 'Open consultant' | 'Ready for final'
 
 export interface Revision {
   transmittal: string
@@ -21,19 +21,19 @@ export interface Revision {
 }
 export interface Doc {
   no: string
-  vendorNo: string
+  ownNo: string
   title: string
   discipline: string
   plan: string
   /** Newest first. */
   revs: Revision[]
 }
-/** `file` is empty until the vendor attaches one. */
+/** `file` is empty until the consultant attaches one. */
 export interface Item { file: string; docNo: string; title: string; rev: string; purpose: Purpose; due: string; remark: string }
 export interface Transmittal {
   id: string
   no: string
-  dir: 'Vendor to contractor' | 'Contractor to vendor'
+  dir: 'Consultant to client' | 'Client to consultant'
   discipline: string
   subject: string
   from: string
@@ -71,51 +71,51 @@ export const delay = (due?: string, actual?: string) => {
 export function docState(d: Doc, codes: ReviewCode[]): DocState {
   const r = d.revs[0]
   if (!r) return 'Not submitted'
-  if (!r.code) return 'Open contractor'
-  return codes.find(c => c.code === r.code)?.closes ? 'Ready for final' : 'Open vendor'
+  if (!r.code) return 'Open client'
+  return codes.find(c => c.code === r.code)?.closes ? 'Ready for final' : 'Open consultant'
 }
 export function isLate(d: Doc, codes: ReviewCode[]): boolean {
   const s = docState(d, codes), r = d.revs[0], t = today()
   if (s === 'Not submitted') return t > d.plan
-  if (s === 'Open contractor') return t > r.due
-  if (s === 'Open vendor') return !!r.nextDue && t > r.nextDue
+  if (s === 'Open client') return t > r.due
+  if (s === 'Open consultant') return !!r.nextDue && t > r.nextDue
   return false
 }
 
 export const PURPOSES: Purpose[] = ['IFA', 'IFI', 'IFC']
 
-/** Checks an upload against DOCNO_REV_STATUS.pdf or .zip and the vendor document list. An empty discipline accepts every PO. */
+/** Checks an upload against DOCNO_REV_STATUS.pdf or .zip and the project document list. An empty discipline accepts every discipline. */
 export function readFileName(file: string, docs: Doc[], discipline: string, taken: string[]): { item: Omit<Item, 'due' | 'remark'> } | { error: string } {
   const m = /^([^_]+)_([0-9]+[A-Z]?)_([A-Z]{3})\.(pdf|zip)$/i.exec(file)
   if (!m) return { error: 'Name must be DOCNO_REV_STATUS.pdf or DOCNO_REV_STATUS.zip' }
   const no = m[1].toUpperCase(), rev = m[2].toUpperCase(), purpose = m[3].toUpperCase() as Purpose
   if (!PURPOSES.includes(purpose)) return { error: `Status ${purpose} is not IFA, IFI or IFC` }
   const doc = docs.find(d => d.no === no)
-  if (!doc) return { error: `${no} is not in the vendor document list` }
-  if (discipline && doc.discipline !== discipline) return { error: `${no} belongs to ${doc.discipline}, not to the selected PO` }
+  if (!doc) return { error: `${no} is not in the project document list` }
+  if (discipline && doc.discipline !== discipline) return { error: `${no} belongs to ${doc.discipline}, not to the selected discipline` }
   if (doc.revs.some(r => r.rev === rev)) return { error: `${no} revision ${rev} was already submitted` }
   if (taken.includes(no)) return { error: `${no} is already in this transmittal` }
   return { item: { file, docNo: no, title: doc.title, rev, purpose } }
 }
 
-export interface Project { code: string; prefix: string; name: string; employer: string; reviewDays: number; codes: ReviewCode[] }
+export interface Project { code: string; prefix: string; name: string; client: string; reviewDays: number; codes: ReviewCode[] }
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
 /** Invented projects. */
 export const PROJECTS: Project[] = [
-  { code: '24117', prefix: 'TB', name: 'Tanjung Baru Gas Engine Power Plant 60 MW', employer: 'PT Contoh Energi', reviewDays: 14, codes: LETTERS },
-  { code: '25042', prefix: 'SR', name: 'Sungai Rimba Gas Processing Plant Upgrade', employer: 'PT Contoh Gas', reviewDays: 14, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
-  { code: '25108', prefix: 'PK', name: 'Pulau Karang LNG Receiving Terminal', employer: 'PT Contoh Terminal', reviewDays: 14, codes: codes(['1', 'Approved', true], ['2', 'Approved with comments', false], ['3', 'Not approved', false], ['4', 'For information', true]) },
-  { code: '26015', prefix: 'BM', name: 'Bukit Merah Substation 150 kV', employer: 'PT Contoh Listrik', reviewDays: 14, codes: LETTERS },
+  { code: '24117', prefix: 'TB', name: 'Tanjung Baru Gas Engine Power Plant 60 MW', client: 'PT Contoh Energi', reviewDays: 14, codes: LETTERS },
+  { code: '25042', prefix: 'SR', name: 'Sungai Rimba Gas Processing Plant Upgrade', client: 'PT Contoh Gas', reviewDays: 14, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
+  { code: '25108', prefix: 'PK', name: 'Pulau Karang LNG Receiving Terminal', client: 'PT Contoh Terminal', reviewDays: 14, codes: codes(['1', 'Approved', true], ['2', 'Approved with comments', false], ['3', 'Not approved', false], ['4', 'For information', true]) },
+  { code: '26015', prefix: 'BM', name: 'Bukit Merah Substation 150 kV', client: 'PT Contoh Listrik', reviewDays: 14, codes: LETTERS },
 ]
-export const ME = 'docon@vendor.example'
-export const DOCON = ['doc.control@contractor.example', 'doc.control2@contractor.example']
+export const ME = 'docon@mice.example'
+export const DOCON = ['doc.control@client.example', 'doc.control2@client.example']
 export const DISCIPLINES: Record<string, string> = {
   Process: 'PRS', Instrument: 'INC', 'Mechanical rotating': 'ROT', 'Mechanical static': 'STA', Electrical: 'ELE', Piping: 'PIP',
 }
 export const nextNumber = (project: Project, trns: Transmittal[], discipline: string) => {
-  const used = trns.filter(t => t.dir === 'Vendor to contractor' && t.discipline === discipline && t.no).map(t => Number(t.no.slice(-4)))
-  return `${project.code}-${DISCIPLINES[discipline]}-VND-CTR-T-${String(Math.max(0, ...used) + 1).padStart(4, '0')}`
+  const used = trns.filter(t => t.dir === 'Consultant to client' && t.discipline === discipline && t.no).map(t => Number(t.no.slice(-4)))
+  return `${project.code}-${DISCIPLINES[discipline]}-CST-CLT-T-${String(Math.max(0, ...used) + 1).padStart(4, '0')}`
 }
 
 /** How the document table is shown. */
@@ -126,14 +126,14 @@ export const VIEW: View = { q: '', state: '', late: false, f: {}, group: '', hid
 export interface State { project: Project; docs: Doc[]; trns: Transmittal[]; view: View; views: { name: string; view: View }[] }
 
 export const draft = (p: Project, discipline: string, more: Partial<Transmittal> = {}): Transmittal => ({
-  id: '', no: '', dir: 'Vendor to contractor', discipline, subject: discipline && subjectFor(p, discipline), from: ME, to: [], cc: [], sent: '',
+  id: '', no: '', dir: 'Consultant to client', discipline, subject: discipline && subjectFor(p, discipline), from: ME, to: [], cc: [], sent: '',
   due: addDays(today(), p.reviewDays), type: 'Public', status: 'Draft', body: '', items: [], attachments: [], ...more,
 })
 export const subjectFor = (p: Project, d: string) => `${p.code} | ${d} documents`
 /** The next revision to submit for a document, without its file. */
 export const nextItem = (d: Doc, due: string): Item => ({ file: '', docNo: d.no, title: d.title, rev: `${d.revs.length}A`, purpose: d.revs[0]?.purpose || 'IFA', due, remark: '' })
 
-/** Puts items into one new draft per PO, because a transmittal belongs to one PO. */
+/** Puts items into one new draft per discipline, because a transmittal belongs to one discipline. */
 export function addDrafts(s: State, items: Item[], to: (discipline: string) => string): { state: State; ids: string[] } {
   const by = new Map<string, Item[]>()
   for (const i of items) { const d = s.docs.find(x => x.no === i.docNo)!.discipline; by.set(d, [...(by.get(d) || []), i]) }

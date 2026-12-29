@@ -1,6 +1,6 @@
 # IDMS web (tampilan)
 
-Tampilan IDMS dalam Next.js, React, dan TypeScript, dengan data contoh. Belum ada server: tidak ada login, penyimpanan, atau pengiriman yang sebenarnya, dan isi file tidak diunggah. Unduh Excel berfungsi penuh. Data kembali ke awal saat halaman dimuat ulang.
+Tampilan IDMS untuk MiCE sebagai konsultan, dengan client sebagai pemeriksa dokumen. Dibuat dalam Next.js, React, dan TypeScript, dengan data contoh. Belum ada server: tidak ada login, penyimpanan, atau pengiriman yang sebenarnya, dan isi file tidak diunggah. Unduh Excel berfungsi penuh. Data kembali ke awal saat halaman dimuat ulang.
 
 ## Menjalankan
 Perlu Node.js 22.18 atau lebih baru.
@@ -21,7 +21,7 @@ Perlu Node.js 22.18 atau lebih baru.
 
 ## Yang harus dipastikan sebelum menjadi sistem nyata
 - Kode review diatur per proyek di layar Review codes. Arti dan akibat tiap kode contoh belum dikonfirmasi.
-- Tenggat review awal 14 hari dan pola nomor transmittal adalah asumsi.
+- Tenggat review awal 14 hari dan pola nomor transmittal (termasuk kode CST-CLT) adalah asumsi.
 - Isi pesan disimpan sebagai HTML. Server harus membersihkannya sebelum disimpan atau ditampilkan ke pengguna lain.
 - Aturan di `lib/model.ts` juga harus diperiksa di server.
 - Change password belum dirancang.

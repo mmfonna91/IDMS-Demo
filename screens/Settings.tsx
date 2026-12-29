@@ -21,7 +21,7 @@ export function Settings() {
         const n = docs.filter(d => d.revs.some(r => r.code === c.code)).length
         return <tr key={c.code}><td data-l="Code"><b>{c.code}</b></td>
           <td data-l="Meaning"><input id={`code-l-${i}`} aria-label={`Meaning of ${c.code}`} value={c.label} onChange={e => one(c, { label: e.target.value })} /></td>
-          <td data-l="Effect"><select id={`code-e-${i}`} aria-label={`Effect of ${c.code}`} value={c.closes ? 'y' : 'n'} onChange={e => one(c, { closes: e.target.value === 'y' })}><option value="y">Closes the review</option><option value="n">Returns to vendor</option></select></td>
+          <td data-l="Effect"><select id={`code-e-${i}`} aria-label={`Effect of ${c.code}`} value={c.closes ? 'y' : 'n'} onChange={e => one(c, { closes: e.target.value === 'y' })}><option value="y">Closes the review</option><option value="n">Returns to consultant</option></select></td>
           <td data-l="In use">{n} {n === 1 ? 'document' : 'documents'}</td>
           <td><button disabled={n > 0} title={n ? 'A code in use cannot be removed' : undefined} aria-label={`Remove ${c.code}`} onClick={() => edit({ codes: project.codes.filter(x => x !== c) })}>Remove</button></td></tr>
       })}</tbody></table></div>
@@ -29,7 +29,7 @@ export function Settings() {
     <div className="bar addcode"><input id="new-code" aria-label="Code" placeholder="Code" maxLength={4} value={code} onChange={e => setCode(e.target.value)} /><input id="new-label" aria-label="Meaning" placeholder="Meaning" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={add}>Add code</button></div>
     {err && <p className="err" role="alert">{err}</p>}
     <h2>Review period</h2>
-    <label className="pickone">Days the contractor has to review <input id="review-days" type="number" min={1} max={90} value={project.reviewDays} onChange={e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 90) edit({ reviewDays: n }) }} /></label>
+    <label className="pickone">Days the client has to review <input id="review-days" type="number" min={1} max={90} value={project.reviewDays} onChange={e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 90) edit({ reviewDays: n }) }} /></label>
     <p className="hint">New transmittals use this period for their due date.</p>
   </div>
 }

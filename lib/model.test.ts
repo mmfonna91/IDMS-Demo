@@ -26,7 +26,7 @@ test('every sample project covers all document states and is consistent', () => 
 test('file names are checked against the format and the document list', () => {
   const d = s.docs.find(x => x.discipline === 'Instrument' && x.revs.length)!
   assert.match(reason(readFileName('scan.pdf', s.docs, 'Instrument', [])), /DOCNO_REV_STATUS/)
-  assert.match(reason(readFileName('XX-1_0A_IFA.pdf', s.docs, 'Instrument', [])), /not in the vendor/)
+  assert.match(reason(readFileName('XX-1_0A_IFA.pdf', s.docs, 'Instrument', [])), /not in the project/)
   assert.match(reason(readFileName(`${d.no}_9A_ABC.pdf`, s.docs, 'Instrument', [])), /not IFA/)
   assert.match(reason(readFileName(`${d.no}_9A_IFC.pdf`, s.docs, 'Piping', [])), /belongs to/)
   assert.match(reason(readFileName(`${d.no}_${d.revs[0].rev}_IFC.pdf`, s.docs, 'Instrument', [])), /already submitted/)
@@ -41,15 +41,15 @@ test('sending a draft numbers it once and opens a new revision', () => {
   const out = sendDraft(st, 'draft1'), sent = out.trns.find(t => t.id === 'draft1')!
   assert.equal(sent.status, 'Sent')
   assert.equal(out.trns.filter(t => t.no === sent.no).length, 1)
-  assert.equal(docState(out.docs.find(d => d.no === r.item.docNo)!, s.project.codes), 'Open contractor')
+  assert.equal(docState(out.docs.find(d => d.no === r.item.docNo)!, s.project.codes), 'Open client')
   assert.equal(sendDraft(out, 'draft1'), out)
 })
 test('changing the effect of a review code moves its documents', () => {
   const [code] = s.project.codes, d = s.docs.find(x => x.revs[0]?.code === code.code)!
   assert.equal(docState(d, s.project.codes), 'Ready for final')
-  assert.equal(docState(d, [{ ...code, closes: false }]), 'Open vendor')
+  assert.equal(docState(d, [{ ...code, closes: false }]), 'Open consultant')
 })
-test('bulk items become one draft per PO', () => {
+test('bulk items become one draft per discipline', () => {
   const picked = ['Process', 'Piping', 'Process'].map((d, i) => s.docs.filter(x => x.discipline === d)[i])
   const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, today())), d => `${d}@x.example`)
   assert.equal(ids.length, 2)

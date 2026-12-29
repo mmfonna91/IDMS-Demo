@@ -26,16 +26,16 @@ function Revisions({ doc }: { doc: Doc }) {
       { key: 'due', label: 'Review due', width: 108, get: r => fmt(r.due), sort: r => r.due },
       { key: 'rd', label: 'Review', width: 96, get: review, cell: r => <Late v={review(r)} />, sort: r => days(review(r)) },
       { key: 'ret', label: 'Return no.', width: 280, get: r => r.returnNo || '', cell: r => link(r.returnNo) },
-      { key: 'com', label: 'Contractor comment', width: 260, get: r => r.comment || '' },
-      { key: 'file', label: 'Vendor file', width: 230, get: r => r.file, wide: true },
-      { key: 'rf', label: 'Contractor file', width: 250, get: r => r.returnFile || '', wide: true },
+      { key: 'com', label: 'Client comment', width: 260, get: r => r.comment || '' },
+      { key: 'file', label: 'Consultant file', width: 230, get: r => r.file, wide: true },
+      { key: 'rf', label: 'Client file', width: 250, get: r => r.returnFile || '', wide: true },
     ]
   }, [trns])
   return <><p>{doc.title}</p><DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></>
 }
 
 const columns = (codes: ReviewCode[]): Col<Doc>[] => {
-  const state = (d: Doc) => docState(d, codes), resubmit = (d: Doc) => state(d) === 'Open vendor' ? delay(d.revs[0].nextDue) : ''
+  const state = (d: Doc) => docState(d, codes), resubmit = (d: Doc) => state(d) === 'Open consultant' ? delay(d.revs[0].nextDue) : ''
   return [
     { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
     { key: 'title', label: 'Document title', width: 290, get: d => d.title },
@@ -53,17 +53,17 @@ const columns = (codes: ReviewCode[]): Col<Doc>[] => {
     { key: 'due', label: 'Review due', width: 112, get: d => fmt(d.revs[0]?.due), sort: d => d.revs[0]?.due || '' },
     { key: 'dr', label: 'Review', width: 104, get: d => review(d.revs[0]), cell: d => <Late v={review(d.revs[0])} />, sort: d => days(review(d.revs[0])) },
     { key: 'resp', label: 'Respond date', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '', wide: true },
-    { key: 'com', label: 'Contractor comment', width: 300, get: d => d.revs[0]?.comment || '', wide: true },
-    { key: 'vr', label: 'Vendor response', width: 180, get: d => d.revs[0]?.response || '', wide: true },
-    { key: 'vno', label: 'Vendor doc no.', width: 128, get: d => d.vendorNo, wide: true },
-    { key: 'file', label: 'Vendor file', width: 230, get: d => d.revs[0]?.file || '', wide: true },
-    { key: 'rf', label: 'Contractor file', width: 250, get: d => d.revs[0]?.returnFile || '', wide: true },
+    { key: 'com', label: 'Client comment', width: 300, get: d => d.revs[0]?.comment || '', wide: true },
+    { key: 'vr', label: 'Consultant response', width: 180, get: d => d.revs[0]?.response || '', wide: true },
+    { key: 'vno', label: 'Consultant doc no.', width: 128, get: d => d.ownNo, wide: true },
+    { key: 'file', label: 'Consultant file', width: 230, get: d => d.revs[0]?.file || '', wide: true },
+    { key: 'rf', label: 'Client file', width: 250, get: d => d.revs[0]?.returnFile || '', wide: true },
   ]
 }
-const STATES: DocState[] = ['Open vendor', 'Open contractor', 'Ready for final', 'Not submitted']
+const STATES: DocState[] = ['Open consultant', 'Open client', 'Ready for final', 'Not submitted']
 const GROUPS = [['disc', 'Discipline'], ['state', 'Position'], ['code', 'Review code'], ['purpose', 'Status']]
 
-/** Sorts many files into one draft per PO. */
+/** Sorts many files into one draft per discipline. */
 function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { docs, project, set } = useStore(), { go } = useNav(), [items, setItems] = useState<Item[]>([]), [bad, setBad] = useState<string[]>([])
   const add = (names: string[]) => {
@@ -73,7 +73,7 @@ function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
   }
   const by = (i: Item) => docs.find(d => d.no === i.docNo)!.discipline, pos = [...new Set(items.map(by))], close = () => { setItems([]); setBad([]); onClose() }
   return <Dialog title="Bulk submission" open={open} onClose={close} foot={<button className="main" disabled={!items.length} onClick={() => { set(s => addDrafts(s, items, leadOf).state); close(); go('/transmittals/drafts') }}>{pos.length > 1 ? `Create ${pos.length} drafts` : 'Create draft'}</button>}>
-    <p>Add files for any PO. They are sorted into one draft transmittal per PO, which you check before sending.</p>
+    <p>Add files for any discipline. They are sorted into one draft transmittal per discipline, which you check before sending.</p>
     <DropFiles add={add}><button onClick={() => add(sampleFiles(docs, ''))}>Try sample files</button></DropFiles>
     <Rejected list={bad} />
     {pos.map(p => <div key={p}><h3>{p}</h3><ul className="files">{items.filter(i => by(i) === p).map(i => <li key={i.docNo}><b>{i.file}</b><span>{i.title}</span><button aria-label={`Remove ${i.docNo}`} onClick={() => setItems(items.filter(x => x !== i))}>Remove</button></li>)}</ul></div>)}
@@ -85,7 +85,7 @@ export function Documents() {
   const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(''), [bulk, setBulk] = useState(false), [name, setName] = useState('')
   const cols = useMemo(() => columns(codes), [codes])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
-  const base = useMemo(() => docs.filter(d => (!view.late || isLate(d, codes)) && `${d.no} ${d.title} ${d.vendorNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, codes, view.late, view.q])
+  const base = useMemo(() => docs.filter(d => (!view.late || isLate(d, codes)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, codes, view.late, view.q])
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
   const create = () => {
@@ -117,8 +117,8 @@ export function Documents() {
       {!same(view, VIEW) && <button className="link" onClick={() => edit({ ...VIEW, sort: undefined })}>Reset</button>}
     </div>
     <DataTable id="documents" cols={cols} rows={rows} rowKey={d => d.no} view={view} onView={edit} selected={open} onSelect={d => setOpen(d.no)} empty="No documents match."
-      checks={{ allowed: d => docState(d, codes) !== 'Open contractor', value: sel, set: setSel }} />
-    <p className="hint">Documents still with the contractor cannot be selected for a new transmittal.</p>
+      checks={{ allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
+    <p className="hint">Documents still with the client cannot be selected for a new transmittal.</p>
     <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
     <Bulk open={bulk} onClose={() => setBulk(false)} />
   </>

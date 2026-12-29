@@ -4,7 +4,7 @@ import { useNav, useProjects } from '@/lib/store.tsx'
 
 const count = ({ docs, project: { codes } }: State) => [
   ['Documents', docs.length],
-  ['Open vendor', docs.filter(d => docState(d, codes) === 'Open vendor').length],
+  ['Open consultant', docs.filter(d => docState(d, codes) === 'Open consultant').length],
   ['Overdue', docs.filter(d => isLate(d, codes)).length],
 ] as const
 
@@ -16,7 +16,7 @@ export function Projects() {
     <div className="head"><h1>Choose a project</h1><span className="hint">All data shown is sample data</span></div>
     <ul className="projects">{Object.values(data.projects).map(s => <li key={s.project.code}>
       <button onClick={() => { choose(s.project.code); go(next) }}>
-        <span className="who"><b>{s.project.name}</b><span>Project no. {s.project.code}</span><span>{s.project.employer}</span>{data.current === s.project.code && <span className="tag">Current project</span>}</span>
+        <span className="who"><b>{s.project.name}</b><span>Project no. {s.project.code}</span><span>Client: {s.project.client}</span>{data.current === s.project.code && <span className="tag">Current project</span>}</span>
         {count(s).map(([l, n]) => <span key={l} className={l === 'Overdue' && n ? 'num over' : 'num'}><strong>{n}</strong> {l}</span>)}
       </button></li>)}</ul>
   </>

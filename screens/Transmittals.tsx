@@ -13,7 +13,7 @@ const cols = (box: Box): Col<Transmittal>[] => [
   { key: 'due', label: 'Due date', width: 118, get: t => fmt(t.due), sort: t => t.due },
   box === 'inbox' ? { key: 'from', label: 'Originator', width: 230, get: t => t.from } : { key: 'to', label: 'To', width: 230, get: t => t.to.join(', ') },
 ]
-const BOX = { inbox: ['Inbox', 'FYI', 'No returns from the contractor yet.'], sent: ['Sent', 'Sent', 'Nothing sent yet.'], drafts: ['Drafts', 'Draft', 'No drafts. Start one with New transmittal.'] } as const
+const BOX = { inbox: ['Inbox', 'FYI', 'No returns from the client yet.'], sent: ['Sent', 'Sent', 'Nothing sent yet.'], drafts: ['Drafts', 'Draft', 'No drafts. Start one with New transmittal.'] } as const
 export type Box = keyof typeof BOX
 
 export function Transmittals({ box }: { box: Box }) {

@@ -15,7 +15,7 @@ export const Tag = ({ v }: { v: string }) => <span className={`tag ${v.toLowerCa
 /** A review code in the colour of its effect, with its meaning on hover. */
 export function CodeTag({ v }: { v?: string }) {
   const c = useStore().project.codes.find((x: ReviewCode) => x.code === v)
-  return v ? <span className={`tag ${c?.closes ? '' : 'back'}`} title={c && `${c.label}: ${c.closes ? 'closes the review' : 'returns to vendor'}`}>{v}</span> : null
+  return v ? <span className={`tag ${c?.closes ? '' : 'back'}`} title={c && `${c.label}: ${c.closes ? 'closes the review' : 'returns to consultant'}`}>{v}</span> : null
 }
 
 export function Menu({ label, className = '', stay, children }: { label: ReactNode; className?: string; stay?: boolean; children: ReactNode }) {
