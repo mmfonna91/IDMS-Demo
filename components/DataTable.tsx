@@ -60,7 +60,7 @@ export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'N
       <table className={checks ? 'checks' : undefined}>
         <thead>
           <tr>{checks && <th className="chk"><input type="checkbox" aria-label="Select all on this page" disabled={!can.length} checked={all} onChange={() => checks.set(all ? checks.value.filter(k => !can.includes(k)) : [...new Set([...checks.value, ...can])])} /></th>}
-            {seen.map(c => <th key={c.key} className={id === 'documents' && c.key !== 'title' && c.key !== 'code' ? 'center' : undefined} style={{ minWidth: c.width && `${c.width / 15}rem` }} aria-sort={sort?.key === c.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
+            {seen.map(c => <th key={c.key} className={id === 'documents' ? 'center' : undefined} style={{ minWidth: c.width && `${c.width / 15}rem` }} aria-sort={sort?.key === c.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
               <button onClick={() => set({ sort: sort?.key === c.key ? { key: c.key, desc: !sort.desc } : { key: c.key } })}>{c.label}<i aria-hidden>{sort?.key === c.key ? (sort.desc ? '↓' : '↑') : ''}</i></button></th>)}</tr>
           {filters && <tr className="filters">{checks && <td className="chk" />}{seen.map(c => <td key={c.key}>{c.options
             ? <select id={`${id}-f-${c.key}`} aria-label={`Filter ${c.label}`} value={f[c.key] || ''} onChange={e => filter(c.key, e.target.value)}><option value="">All</option>{c.options.map(o => <option key={o}>{o}</option>)}</select>
