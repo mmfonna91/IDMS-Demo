@@ -143,7 +143,8 @@ export const ME = 'docont@miceenjinering.com'
  * The server must check this too: hiding screens protects nothing. */
 export interface User { id: string; name: string; email: string; docon?: boolean }
 export const USERS: User[] = [
-  { id: 'docon', name: 'Document Control', email: ME, docon: true },
+  { id: 'administrator', name: 'Administrator', email: 'administrator@miceenjinering.com', docon: true },
+  { id: 'docon', name: 'Document Control', email: ME },
   { id: 'engineer', name: 'Engineer', email: 'mirza.fonna@miceenjinering.com' },
   ...['Mechanical', 'Electrical', 'Instrument', 'Civil'].map(n => ({ id: n.toLowerCase(), name: `${n} engineer`, email: `${n.toLowerCase()}@mice.example` })),
 ]
@@ -159,8 +160,8 @@ export const PROJECTS: Project[] = [
   { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', owner: '', users: MEMBERS, ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
 ]
 /** Demo logins, readable by anyone in the built page. They choose which view opens and protect nothing. */
-const LOGINS: Record<string, string> = { docon: '12345', engineer: '12345' }
-export const signIn = (email: string, password: string) => USERS.find(u => u.email === email.trim().toLowerCase() && LOGINS[u.id] === password)?.id
+const LOGINS: Record<string, string> = { administrator: 'administrator', docon: '12345', engineer: '12345' }
+export const signIn = (login: string, password: string) => USERS.find(u => (u.email === login.trim().toLowerCase() || u.id === login.trim().toLowerCase()) && LOGINS[u.id] === password)?.id
 export const nameOf = (id: string, p: Pick<Project, 'users'>) => p.users.find(u => u.id === id || u.email.toLowerCase() === id.toLowerCase())?.name || ''
 /** Internal users to choose from, plus the person already chosen. */
 export const internal = (p: Pick<Project, 'users'>, chosen = '') => p.users.filter(u => u.role === 'Internal' || u.id === chosen || u.email === chosen)
