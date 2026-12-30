@@ -15,16 +15,16 @@ export function Home() {
   const { docs, trns, project, set } = useStore(), { go } = useNav(), user = useUser()
   const states = docs.map(d => ({ doc: d, state: docState(d, project.codes) }))
   const count = (s: DocState) => states.filter(x => x.state === s).length
-  const notSubmitted = count('Not submitted'), submitted = count('Open consultant'), underReview = count('Open client'), approved = count('Ready for final')
+  const notSubmitted = count('Not submitted'), underReview = count('Open client'), approved = count('Ready for final')
   const rejected = docs.filter(d => d.revs[0]?.code && /revise|resubmit|reject/i.test(project.codes.find(c => c.code === d.revs[0].code)?.label || '')).length
   const submitted = Math.max(0, count('Open consultant') - rejected)
   const total = docs.length
   const pie = [
-    { label: 'Not Submitted', value: notSubmitted, color: '#aeb4ba' },
-    { label: 'Submitted', value: submitted, color: '#1682df' },
-    { label: 'Under Review', value: underReview, color: '#f2bd00' },
-    { label: 'Approved', value: approved, color: '#2eae4b' },
-    { label: 'Rejected / Revise', value: rejected, color: '#ed2929' },
+    { label: 'Not Submitted', value: notSubmitted, color: '#aeb4ba', state: 'Not submitted' as DocState },
+    { label: 'Submitted', value: submitted, color: '#1682df', state: 'Open consultant' as DocState },
+    { label: 'Under Review', value: underReview, color: '#f2bd00', state: 'Open client' as DocState },
+    { label: 'Approved', value: approved, color: '#2eae4b', state: 'Ready for final' as DocState },
+    { label: 'Rejected / Revise', value: rejected, color: '#ed2929', state: 'Open consultant' as DocState },
   ]
   const sum = pie.reduce((a, b) => a + b.value, 0) || 1
   let offset = 0
