@@ -26,7 +26,7 @@ export function Reminders() {
   const current = data.projects[data.current]
   const all = useMemo(() => current ? reminders(current, user).map((doc): Row => ({ project: current.project, doc, due: target(doc, current.project) })) : [], [current, user])
   const rows = useMemo(() => all.filter(r => !late || r.due < today()), [all, late])
-  const seen = useMemo(() => columns(current?.project.users.map(u => u.name) || [], disciplineNames(current?.project || ({ disciplines: [], users: [] } as Project), current?.docs || [])).filter(c => user.docon || c.key !== 'pic'), [current, user])
+  const seen = useMemo(() => columns(current?.project.users.map(u => u.name) || [], [...new Set([...(current?.project.disciplines.map(d => d.name) || []), ...(current?.docs.map(d => d.discipline).filter(Boolean) || [])])]).filter(c => user.docon || c.key !== 'pic'), [current, user])
   const over = all.filter(r => r.due < today()).length
   return <>
     <div className="head"><h1>{user.docon ? 'Reminders' : 'My reminders'}</h1>{!data.current && <A to="/projects">Choose a project</A>}</div>
