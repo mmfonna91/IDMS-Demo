@@ -471,3 +471,9 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 /* Bring the project list closer to the search field. */
 .project-sticky .project-tools{margin-bottom:6px}
 .projects.project-cards{margin-top:0}
+
+
+/* Keep the project action popup above the trigger and other card content. */
+.project-actions{z-index:30}
+.project-actions[open] .project-actions-menu{top:auto;bottom:calc(100% + 6px);z-index:40}
+.projects.project-cards>li:has(.project-actions[open]){z-index:25}
