@@ -46,8 +46,8 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
     { key: 'dv', label: 'Reminder', width: 112, get: left, cell: d => <Late v={left(d)} />, sort: d => target(d, p) ? daysBetween(today(), target(d, p)) : 99999 },
     { key: 'resp', label: 'Last received', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '' },
     { key: 'pic', label: 'Responsible', width: 160, get: d => nameOf(d.pic), options: USERS.map(u => u.name) },
-    { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || '' },
-    { key: 'purpose', label: 'Purpose', width: 84, get: d => d.revs[0]?.purpose || '', cell: d => <Tag v={d.revs[0]?.purpose || ''} />, options: PURPOSES },
+    { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || (d.purpose ? '0' : '') },
+    { key: 'purpose', label: 'Purpose', width: 84, get: d => d.revs[0]?.purpose || d.purpose || '', cell: d => docon && !d.revs.length ? <select aria-label={`Purpose for ${d.no}`} value={d.purpose || ''} onClick={e => e.stopPropagation()} onChange={e => set(s => ({ ...s, docs: s.docs.map(x => x.no === d.no ? { ...x, purpose: e.target.value as Doc['purpose'] } : x) }))}><option value="">Select</option>{PURPOSES.filter(x => x !== 'IFC').map(x => <option key={x}>{x}</option>)}</select> : <Tag v={d.revs[0]?.purpose || d.purpose || ''} />, options: PURPOSES },
     { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
     { key: 'by', label: 'Prepared by', width: 140, get: d => d.by || 'MiCE', options: ['MiCE', ...makers] },
     { key: 'trn', label: 'Transmittal no.', width: 200, get: d => d.revs[0]?.transmittal || '', wide: true },
@@ -71,7 +71,7 @@ const GROUPS = [['disc', 'Discipline'], ['state', 'Status'], ['pic', 'Responsibl
 export function Documents() {
   const { data, put } = useProjects()
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
-  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState('')
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines[0]?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState('engineer'), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
   const cols = useMemo(() => columns(project, makers).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon])
@@ -79,6 +79,18 @@ export function Documents() {
   const base = useMemo(() => (view.when === 'due' ? reminders({ docs, project }, user) : docs).filter(d => (view.when !== 'late' || isLate(d, project)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, project, user, view.when, view.q])
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
+  const addDeliverable = () => {
+    const title = newTitle.trim()
+    if (!title || !newDisc || !newPurpose) { setNewError('Enter a title, discipline and purpose.'); return }
+    const disciplineCode = project.disciplines.find(x => x.name === newDisc)?.code || 'GEN'
+    const stem = project.prefix + '-' + disciplineCode + '-DOC-'
+    const used = docs.filter(d => d.no.startsWith(stem)).map(d => Number(d.no.slice(stem.length))).filter(Number.isFinite)
+    const no = stem + String(Math.max(0, ...used) + 1).padStart(project.numbering.sequenceLength, '0')
+    if (docs.some(d => d.no === no)) { setNewError('Document number ' + no + ' already exists.'); return }
+    const created: Doc = { no, ownNo: '', title, discipline: newDisc, pic: newPic, plan: newPlan, purpose: newPurpose, revs: [] }
+    set(s => ({ ...s, docs: [...s.docs, created] }))
+    setAdding(false); setNewTitle(''); setNewPlan(''); setNewError('')
+  }
   const create = () => {
     const due = addDays(today(), project.reviewDays), items = docs.filter(d => sel.includes(d.no)).map(d => nextItem(d, project, due))
     let ids: string[] = []
@@ -88,8 +100,7 @@ export function Documents() {
   const excel = () => { const shown = cols.filter(c => !view.hidden.includes(c.key)); download(`${project.code} document status ${today()}.xlsx`, workbook('Document status', [shown.map(c => c.label), ...arrange(cols, rows, view).map(d => shown.map(c => c.get(d)))])) }
   return <>
     <div className="head many"><h1>Document status</h1><div className="bar acts">
-      {docon && <><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button>
-      </>}
+      {docon && <><button onClick={() => setAdding(true)}>Add deliverable</button><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button></>}
       {canDownload && <button onClick={excel}>Excel download</button>}</div></div>
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
       const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, project)).length
@@ -110,6 +121,15 @@ export function Documents() {
     <DataTable fill id="documents" cols={cols} rows={rows} rowKey={d => d.no} view={view} onView={edit} selected={open} onSelect={d => setOpen(d.no)} empty="No documents match."
       checks={!docon ? undefined : { why: 'Still with the client', allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
     {docon && <p className="hint small">Documents still with the client cannot be selected for a new transmittal.</p>}
+    <Dialog title="Add deliverable" open={adding} onClose={() => { setAdding(false); setNewError('') }} foot={<><button onClick={() => setAdding(false)}>Cancel</button><button className="main" onClick={addDeliverable}>Add deliverable</button></>}>
+      <div className="row"><label htmlFor="new-doc-title">Document title</label><div><input id="new-doc-title" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Enter deliverable title" /></div></div>
+      <div className="row"><label htmlFor="new-doc-disc">Discipline</label><div><select id="new-doc-disc" value={newDisc} onChange={e => setNewDisc(e.target.value)}>{project.disciplines.filter(d => d.active).map(d => <option key={d.id} value={d.name}>{d.name}</option>)}</select></div></div>
+      <div className="row"><label htmlFor="new-doc-purpose">Purpose</label><div><select id="new-doc-purpose" value={newPurpose} onChange={e => setNewPurpose(e.target.value as 'IFA' | 'IFI')}><option value="IFA">IFA</option><option value="IFI">IFI</option></select><small className="hint">Initial revision will be Rev 0.</small></div></div>
+      <div className="row"><label htmlFor="new-doc-pic">Responsible</label><div><select id="new-doc-pic" value={newPic} onChange={e => setNewPic(e.target.value)}>{USERS.filter(u => !u.docon).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div></div>
+      <div className="row"><label htmlFor="new-doc-plan">First plan</label><div><input id="new-doc-plan" type="date" value={newPlan} onChange={e => setNewPlan(e.target.value)} /></div></div>
+      <p className="hint">Document number is generated automatically when you add the deliverable.</p>
+      {newError && <p className="err" role="alert">{newError}</p>}
+    </Dialog>
     <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
   </>
 }
