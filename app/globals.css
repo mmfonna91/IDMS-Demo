@@ -498,3 +498,7 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-list-frame{border:0;background:transparent;border-radius:0;padding:0;margin-top:0}
 .project-sticky .project-search{height:34px;min-height:34px;padding-top:0;padding-bottom:0}
 .project-sticky .project-search input{height:32px;min-height:32px}
+
+
+/* Move the project cards down by 5 px below the search field. */
+.project-list-frame{margin-top:5px}
