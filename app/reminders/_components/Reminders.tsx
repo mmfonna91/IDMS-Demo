@@ -19,24 +19,23 @@ const columns = (people: string[], disciplines: string[]): Col<Row>[] => [
   { key: 'disc', label: 'Discipline', width: 160, get: r => r.doc.discipline, options: disciplines },
 ]
 
-/** What the person must submit now or soon, in every project. Each project's own day settings decide the dates. */
+/** What the person must submit now or soon in the selected project. */
 export function Reminders() {
   const { data, put } = useProjects(), { go } = useNav(), user = useUser(), { project, late, table } = data.list || REMINDER_LIST
   const edit = (p: Partial<ReminderList>) => put({ list: { project, late, table, ...p } })
-  const all = useMemo(() => Object.values(data.projects).flatMap(s => reminders(s, user).map((doc): Row => ({ project: s.project, doc, due: target(doc, s.project) }))), [data.projects, user])
-  const count = Object.values(data.projects).map(({ project: p }) => ({ p, n: all.filter(r => r.project.code === p.code).length })).filter(x => x.n || x.p.code === project)
-  const rows = useMemo(() => all.filter(r => (!project || r.project.code === project) && (!late || r.due < today())), [all, project, late])
-  const seen = useMemo(() => { const all = Object.values(data.projects), of = (f: (s: typeof all[number]) => string[]) => [...new Set(all.flatMap(f))]; return columns(of(s => s.project.users.map(u => u.name)), of(s => disciplineNames(s.project, s.docs))).filter(c => user.docon || c.key !== 'pic') }, [data.projects, user])
-  const over = all.filter(r => r.due < today()).length, some = count.filter(x => x.n).length
+  const current = data.projects[data.current]
+  const all = useMemo(() => current ? reminders(current, user).map((doc): Row => ({ project: current.project, doc, due: target(doc, current.project) })) : [], [current, user])
+  const rows = useMemo(() => all.filter(r => !late || r.due < today()), [all, late])
+  const seen = useMemo(() => columns(current?.project.users.map(u => u.name) || [], disciplineNames(current?.project || ({ disciplines: [], users: [] } as Project), current?.docs || [])).filter(c => user.docon || c.key !== 'pic'), [current, user])
+  const over = all.filter(r => r.due < today()).length
   return <>
     <div className="head"><h1>{user.docon ? 'Reminders' : 'My reminders'}</h1>{!data.current && <A to="/projects">Choose a project</A>}</div>
-    <p className="hint">{all.length} {all.length === 1 ? 'document' : 'documents'} to submit in {some} {some === 1 ? 'project' : 'projects'}, {over} overdue. Choose a row to open the document in its project.</p>
+    <p className="hint">{all.length} {all.length === 1 ? 'document' : 'documents'} to submit in {current?.project.name || 'the selected project'}, {over} overdue.</p>
     <div className="bar tools2">
-      <label className="pickone">Project <select id="rem-project" value={project} onChange={e => edit({ project: e.target.value })}><option value="">All projects ({all.length})</option>{count.map(({ p, n }) => <option key={p.code} value={p.code}>{p.name} ({n})</option>)}</select></label>
       <label className="pickone">Show <select id="rem-late" value={late ? 'late' : ''} onChange={e => edit({ late: !!e.target.value })}><option value="">Due soon and overdue</option><option value="late">Overdue</option></select></label>
       <label className="pickone">Group by <select id="rem-group" value={table.group} onChange={e => edit({ table: { ...table, group: e.target.value, hidden: e.target.value === 'project' ? ['project'] : [], f: { ...table.f, project: '' } } })}><option value="project">Project</option>{user.docon && <option value="pic">Responsible</option>}<option value="">None</option></select></label>
     </div>
     <DataTable fill id="reminders" cols={seen} rows={rows} rowKey={r => `${r.project.code} ${r.doc.no}`} view={table} onView={p => edit({ table: { ...table, ...p } })}
-      onSelect={r => { put({ current: r.project.code, open: r.doc.no }); go('/documents') }} empty={project || late ? 'No reminders match.' : 'Nothing is due soon in any project.'} />
+      onSelect={r => { put({ current: r.project.code, open: r.doc.no }); go('/documents') }} empty={late ? 'No overdue reminders in this project.' : 'Nothing is due soon in this project.'} />
   </>
 }
