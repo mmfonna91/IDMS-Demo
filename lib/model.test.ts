@@ -51,7 +51,7 @@ test('changing the effect of a review code moves its documents', () => {
   assert.equal(docState(d, [{ ...code, closes: false }]), 'Open consultant')
 })
 test('bulk items become one draft per discipline', () => {
-  const picked = ['Process', 'Piping', 'Process'].map(d => s.docs.find(x => x.discipline === d)!)
+  const picked = ['Process', 'Instrument', 'Process'].map(d => s.docs.find(x => x.discipline === d)!)
   const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, today())), d => `${d}@x.example`)
   assert.equal(ids.length, 2)
   assert.deepEqual(ids.map(id => state.trns.find(t => t.id === id)!.items.length), [2, 1])
