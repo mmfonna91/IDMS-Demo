@@ -23,7 +23,7 @@ const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><pat
 const Where = ({ project: p }: State) => <div className="where"><b>{p.name}</b>{p.code === '2625' && <span>Project no. {p.code}</span>}<span>Client: {p.client}</span><span>{p.code === '2625' ? 'Sample numbers and dates' : 'Sample documents and dates'}</span><A to="/projects">Change project</A></div>
 
 function Side({ onPick, ...s }: State & { onPick: () => void }) {
-  const [open, setOpen] = useState(true), { docon } = useUser(), due = useCount(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
+  const [open, setOpen] = useState(false), { docon } = useUser(), due = useCount(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
   const sub = (to: string, label: string, count: number) => <A to={to}>{label}{count > 0 && <span>{count}</span>}</A>
   const link = (to: string, icon: string, label: string) => <A to={to}><Icon n={icon} />{label}</A>
   return <nav aria-label="Main" onClick={e => { if ((e.target as Element).closest('a')) onPick() }}>
