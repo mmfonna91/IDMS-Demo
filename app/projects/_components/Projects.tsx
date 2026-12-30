@@ -32,7 +32,7 @@ export function Projects() {
     }
   }, [])
   const rows = useMemo(() => Object.values(data.projects).filter(s => [s.project.name,s.project.code,s.project.client,s.project.place,s.project.service].join(' ').toLowerCase().includes(query.toLowerCase())), [data.projects,query])
-  const pageSize = 5
+  const pageSize = 3
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
   const visibleRows = rows.slice((Math.min(page, pageCount) - 1) * pageSize, Math.min(page, pageCount) * pageSize)
   const next = ['/documents', '/settings', '/transmittals/new', '/transmittals/in', '/transmittals/out', '/transmittals/drafts'].includes(path) ? path : '/home'
