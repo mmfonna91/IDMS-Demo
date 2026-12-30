@@ -38,17 +38,19 @@ export const CONTACTS = [
 export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, consultant: 'MiCE Enjinering', pics: [ME, USERS[1].email] }))
 /** Who is responsible for a new sample document. */
 const PIC: Record<string, string> = {
-  Process: 'engineer', Instrument: 'instrument', 'Mechanical rotating': 'mechanical', 'Mechanical static': 'mechanical', Electrical: 'electrical', Piping: 'mechanical',
+  Process: 'engineer', Instrument: 'instrument', 'Mechanical rotating': 'mechanical', 'Mechanical static': 'mechanical', Mechanical: 'mechanical', Electrical: 'electrical', Piping: 'mechanical',
   'Civil and structural': 'civil', 'Fire protection': 'engineer', Commissioning: 'instrument',
 }
 export const leadOf = (discipline: string) => `${REVIEWER[discipline]}@client.example`
 
-/** The real deliverable list of 2625. Its file has no document numbers, so these are provisional: project, discipline, type and a running number. */
+/** The real deliverable titles of 2625 with invented numbers (project, discipline, type, running number), planned dates and responsible people.
+ * Plans start slowly and run for eight months. Documents that others prepare get neither a date nor a person. */
 function geppDocs(p: Project): Doc[] {
-  const seq: Record<string, number> = {}
+  const seq: Record<string, number> = {}, own: Record<string, number> = {}, now = today()
+  const total = (d: string) => GEPP.reduce((n, g) => g[0] === d && !g[2] ? n + g[3].length : n, 0)
   return GEPP.flatMap(([discipline, type, by, titles]) => titles.map(title => {
     const start = `${p.prefix}-${p.disciplines.find(d => d.name === discipline)!.code}-${type}`
-    return { no: `${start}-${String(seq[start] = (seq[start] || 0) + 1).padStart(p.numbering.sequenceLength, '0')}`, ownNo: '', title, discipline, pic: '', plan: '', revs: [], ...(by && { by }) }
+    return { no: `${start}-${String(seq[start] = (seq[start] || 0) + 1).padStart(p.numbering.sequenceLength, '0')}`, ownNo: '', title, discipline, revs: [], ...(by ? { pic: '', plan: '', by } : { pic: PIC[discipline], plan: addDays(now, Math.round(240 * ((own[discipline] = (own[discipline] ?? -1) + 1) / total(discipline)) ** 0.7) - 6) }) }
   }))
 }
 

@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from 'react'
 import type { TableView } from '@/components/DataTable.tsx'
-import { PROJECTS, USERS, type State, type User } from './model.ts'
+import { PROJECTS, USERS, type Doc, type State, type User } from './model.ts'
 import { sampleState } from './sample.ts'
 
 /** `user` is empty until someone logs in, and `current` until they have chosen a project. */
@@ -55,7 +55,10 @@ export function StoreProvider({ children, initial, onChange }: { children: React
         const projects = Object.fromEntries(PROJECTS.map(p => {
           const defaults = sampleState(p), savedProject = parsed.projects?.[p.code]
           // Documents added to the built-in list since the last visit join the saved ones.
-          const known = new Set(savedProject?.docs?.map(d => d.no)), docs = savedProject && [...(savedProject.docs || []), ...defaults.docs.filter(d => !known.has(d.no))]
+          const known = new Set(savedProject?.docs?.map(d => d.no)), fresh = new Map(defaults.docs.map(d => [d.no, d]))
+          // Untouched documents saved before the samples had dates and people take them now.
+          const fill = (d: Doc) => { const x = fresh.get(d.no); return x && !d.pic && !d.plan && !d.revs.length ? { ...d, pic: x.pic, plan: x.plan } : d }
+          const docs = savedProject && [...(savedProject.docs || []).map(fill), ...defaults.docs.filter(d => !known.has(d.no))]
           return [p.code, savedProject ? { ...defaults, ...savedProject, docs, project: { ...defaults.project, ...savedProject.project, disciplines: savedProject.project?.disciplines ?? defaults.project.disciplines, documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering } } } : defaults]
         }))
         setData({

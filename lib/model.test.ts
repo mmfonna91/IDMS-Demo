@@ -25,12 +25,13 @@ test('every sample project covers all document states and is consistent', () => 
     for (const d of s.docs) for (const r of d.revs) assert.ok(s.trns.some(t => t.no === r.transmittal))
   }
 })
-test('the GEPP list is complete, unassigned and undated', () => {
+test('the GEPP list is complete and only MiCE documents have sample dates and people', () => {
   const { docs, project } = sampleState(PROJECTS[0]), n = (f: (d: typeof docs[number]) => boolean) => docs.filter(f).length
   assert.deepEqual(['Process', 'Mechanical', 'Piping', 'Civil and structural', 'Electrical', 'Instrument'].map(x => n(d => d.discipline === x)), [242, 106, 74, 583, 1143, 58])
   assert.equal(docs.length, 2206); assert.equal(n(d => !!d.by), 152)
-  assert.ok(docs.every(d => !d.pic && !d.plan && !d.revs.length && docState(d, project.codes) === 'Not submitted'))
-  assert.equal(reminders({ docs, project }, USERS[0]).length, 0)
+  assert.ok(docs.every(d => !d.pic === !!d.by && !d.plan === !!d.by && !d.revs.length && docState(d, project.codes) === 'Not submitted'))
+  const due = reminders({ docs, project }, USERS[0]).length
+  assert.ok(due > 10 && due < 60, `${due} reminders`)
   const r = checkList([{ row: 1, cells: ['Document no.', 'Title', 'Discipline', 'First plan', 'PIC'] }, { row: 2, cells: [docs[0].no, docs[0].title, docs[0].discipline, '2027-01-15', 'engineer'] }], docs)
   assert.ok('rows' in r && r.rows[0].result === 'Update')
 })
