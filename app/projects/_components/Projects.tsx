@@ -60,7 +60,7 @@ export function Projects() {
         {count(s).map(([l,n]) => <span key={l} className={`project-metric ${l==='Overdue'&&n?'over':''}`}><svg viewBox="0 0 24 24" aria-hidden="true">{l==='Documents' ? <><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></> : l==='Open consultant' ? <><path d="M16 20v-1.5a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4V20"/><circle cx="10" cy="7" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M20 20v-1.5a4 4 0 0 0-2.8-3.8"/></> : <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></>}</svg><span><strong>{n.toLocaleString()}</strong><small>{l}</small></span></span>)}
         <span className="project-arrow" aria-hidden>›</span>
       </button>
-      {user.docon && <details className="project-actions">
+      {user.docon && <details className="project-actions" onMouseLeave={e=>{e.currentTarget.open=false}}>
         <summary aria-label="Project actions" title="Project actions"><span>⋮</span></summary>
         <div className="project-actions-menu">
           <button onClick={()=>startEdit(s)}><span aria-hidden>✎</span>Edit Project</button>
