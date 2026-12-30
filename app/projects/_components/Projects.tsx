@@ -11,10 +11,13 @@ const count = (s: State) => [
 
 export function Projects() {
   const { data, choose, put } = useProjects(), { path, go } = useNav(), user = useUser()
-  const [query, setQuery] = useState(''), [layout, setLayout] = useState<'list'|'grid'>('list')
+  const [query, setQuery] = useState(''), [layout, setLayout] = useState<'list'|'grid'>('list'), [page, setPage] = useState(1)
   const [editing, setEditing] = useState<string|null>(null), [draft, setDraft] = useState<Partial<Project>>({})
   const dialog = useRef<HTMLDialogElement>(null)
   const rows = useMemo(() => Object.values(data.projects).filter(s => [s.project.name,s.project.code,s.project.client,s.project.place,s.project.service].join(' ').toLowerCase().includes(query.toLowerCase())), [data.projects,query])
+  const pageSize = 5
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
+  const visibleRows = rows.slice((Math.min(page, pageCount) - 1) * pageSize, Math.min(page, pageCount) * pageSize)
   const next = ['/documents', '/settings', '/transmittals/new', '/transmittals/in', '/transmittals/out', '/transmittals/drafts'].includes(path) ? path : '/home'
   const startEdit = (s: State) => { setEditing(s.project.code); setDraft({name:s.project.name,service:s.project.service,place:s.project.place,client:s.project.client,owner:s.project.owner}); dialog.current?.showModal() }
   const save = () => {
@@ -25,9 +28,9 @@ export function Projects() {
   return <>
     <div className="project-sticky">
     <div className="head projects-heading"><h1>Choose a project</h1><span className="hint">Documents, dates and statuses are invented samples, except the GEPP Minahasa document titles</span></div>
-    <div className="project-tools"><label className="project-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search project (name, number, client, location)" aria-label="Search projects"/></label><div className="project-view"><button aria-label="List view" aria-pressed={layout==='list'} onClick={()=>setLayout('list')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg></button><button aria-label="Grid view" aria-pressed={layout==='grid'} onClick={()=>setLayout('grid')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div></div>
+    <div className="project-tools"><label className="project-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Search project (name, number, client, location)" aria-label="Search projects"/></label><div className="project-view"><button aria-label="List view" aria-pressed={layout==='list'} onClick={()=>{setLayout('list');setPage(1)}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/></svg></button><button aria-label="Grid view" aria-pressed={layout==='grid'} onClick={()=>{setLayout('grid');setPage(1)}}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div></div>
     </div>
-    <ul className={`projects project-cards ${layout}`}>{rows.map(s => <li key={s.project.code}>
+    <ul className={`projects project-cards ${layout}`}>{visibleRows.map(s => <li key={s.project.code}>
       <button className="project-select" onClick={() => { choose(s.project.code); go(next) }}>
         <span className="project-folder" aria-hidden><svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2h6.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 9h18"/></svg></span>
         <span className="who"><b>{s.project.name}</b><span>{s.project.service}{s.project.service && s.project.place ? ', ' : ''}{s.project.place}</span><span>{s.project.code ? <>Project no. {s.project.code} <i>|</i> </> : null}Client: {s.project.client}</span></span>
@@ -37,6 +40,7 @@ export function Projects() {
       {user.docon && <button className="project-edit" onClick={()=>startEdit(s)}>Edit project</button>}
     </li>)}</ul>
     {!rows.length && <p className="project-empty">No projects match your search.</p>}
+    {rows.length > pageSize && <nav className="project-pager" aria-label="Project pages"><span>Showing {(Math.min(page,pageCount)-1)*pageSize+1}–{Math.min(page,pageCount)*pageSize} of {rows.length} projects</span><div><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button><b>Page {Math.min(page,pageCount)} of {pageCount}</b><button disabled={page>=pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))}>Next</button></div></nav>}
     <dialog ref={dialog} className="project-dialog" onClose={()=>setEditing(null)}>
       <header><h2>Edit project information</h2><button className="link" onClick={()=>dialog.current?.close()}>Close</button></header>
       <div className="dlg project-form">
