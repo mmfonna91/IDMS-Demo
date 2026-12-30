@@ -452,3 +452,7 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-actions-menu button{min-height:30px;padding:4px 7px;gap:8px;font-size:.76rem;border-radius:5px}
 .project-actions-menu button>span{width:15px;font-size:.9rem}
 @media(max-width:1050px){.project-actions>summary{width:28px;height:28px}}
+
+/* Search field spans the same content width as the project list frame. */
+.project-sticky .project-tools{width:100%;display:flex;align-items:center}
+.project-search{width:100%;max-width:none;box-sizing:border-box}
