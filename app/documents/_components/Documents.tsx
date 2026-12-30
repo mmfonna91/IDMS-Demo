@@ -84,13 +84,17 @@ export function Documents() {
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
   const saveEdit = () => {
-    const title = editTitle.trim(), no = editNo.trim()
-    if (!no || !title || !editDisc || !editPurpose || !editPic) { setEditError('Enter a document number, title, discipline and purpose.'); return }
-    if (docs.some(d => d.no.toLowerCase() === no.toLowerCase() && d.no !== editing)) { setEditError('Document number ' + no + ' already exists.'); return }
     const original = docs.find(d => d.no === editing)
     if (!original) return
-    if (original.revs.length && editPurpose !== (original.revs[0]?.purpose || original.purpose)) { setEditError('Purpose cannot be changed after the first submission.'); return }
-    set(s => ({ ...s, docs: s.docs.map(d => d.no === editing ? { ...d, no, title, discipline: editDisc, purpose: editPurpose, pic: editPic, plan: editPlan } : d) }))
+    if (original.revs.length) {
+      if (!editPic) { setEditError('Select a responsible person.'); return }
+      set(s => ({ ...s, docs: s.docs.map(d => d.no === editing ? { ...d, pic: editPic } : d) }))
+    } else {
+      const title = editTitle.trim(), no = editNo.trim()
+      if (!no || !title || !editDisc || !editPurpose || !editPic) { setEditError('Enter a document number, title, discipline and purpose.'); return }
+      if (docs.some(d => d.no.toLowerCase() === no.toLowerCase() && d.no !== editing)) { setEditError('Document number ' + no + ' already exists.'); return }
+      set(s => ({ ...s, docs: s.docs.map(d => d.no === editing ? { ...d, no, title, discipline: editDisc, purpose: editPurpose, pic: editPic, plan: editPlan } : d) }))
+    }
     setEditing(''); setEditNo(''); setEditError('')
   }
   const addDeliverable = () => {
@@ -142,12 +146,12 @@ export function Documents() {
       {newError && <p className="err" role="alert">{newError}</p>}
     </Dialog>
     <Dialog title="Edit deliverable" open={!!editing} onClose={() => { setEditing(''); setEditNo(''); setEditError('') }} foot={<><button onClick={() => { setEditing(''); setEditNo(''); setEditError('') }}>Cancel</button><button className="main" onClick={saveEdit}>Save changes</button></>}>
-      <div className="row"><label htmlFor="edit-doc-no">Document no.</label><div><input id="edit-doc-no" value={editNo} onChange={e => setEditNo(e.target.value)} /></div></div>
-      <div className="row"><label htmlFor="edit-doc-title">Document title</label><div><input id="edit-doc-title" value={editTitle} onChange={e => setEditTitle(e.target.value)} /></div></div>
-      <div className="row"><label htmlFor="edit-doc-disc">Discipline</label><div><select id="edit-doc-disc" value={editDisc} onChange={e => setEditDisc(e.target.value)}>{project.disciplines.filter(d => d.active).map(d => <option key={d.id} value={d.name}>{d.name}</option>)}</select></div></div>
+      <div className="row"><label htmlFor="edit-doc-no">Document no.</label><div><input id="edit-doc-no" value={editNo} readOnly /></div></div>
+      <div className="row"><label htmlFor="edit-doc-title">Document title</label><div><input id="edit-doc-title" value={editTitle} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditTitle(e.target.value)} /></div></div>
+      <div className="row"><label htmlFor="edit-doc-disc">Discipline</label><div><select id="edit-doc-disc" value={editDisc} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditDisc(e.target.value)}>{project.disciplines.filter(d => d.active).map(d => <option key={d.id} value={d.name}>{d.name}</option>)}</select></div></div>
       <div className="row"><label htmlFor="edit-doc-purpose">Purpose</label><div><select id="edit-doc-purpose" value={editPurpose} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditPurpose(e.target.value as 'IFA' | 'IFI')}><option value="IFA">IFA</option><option value="IFI">IFI</option></select><small className="hint">Initial revision will be Rev 0.</small></div></div>
       <div className="row"><label htmlFor="edit-doc-pic">Responsible</label><div><select id="edit-doc-pic" value={editPic} onChange={e => setEditPic(e.target.value)}>{USERS.filter(u => !u.docon).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div></div>
-      <div className="row"><label htmlFor="edit-doc-plan">First plan</label><div><input id="edit-doc-plan" type="date" value={editPlan} onChange={e => setEditPlan(e.target.value)} /></div></div>
+      <div className="row"><label htmlFor="edit-doc-plan">First plan</label><div><input id="edit-doc-plan" type="date" value={editPlan} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditPlan(e.target.value)} /></div></div>
       {editError && <p className="err" role="alert">{editError}</p>}
     </Dialog>
     <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
