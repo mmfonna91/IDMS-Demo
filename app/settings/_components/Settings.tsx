@@ -18,7 +18,7 @@ function Checked({ label, value, save, placeholder }: { label: string; value: st
   const done = () => { if (text === null) return; const bad = text.trim() === value ? '' : save(text.trim()) || ''; setErr(bad); if (!bad) setText(null) }
   return <Row label={label}><input value={text ?? value} placeholder={placeholder} aria-invalid={!!err} onChange={e => { setText(e.target.value); setErr('') }} onBlur={done} onKeyDown={e => { if (e.key === 'Enter') done() }} />{err && <small className="err" role="alert">{err}</small>}</Row>
 }
-const Person = ({ label, value, project, change }: { label: string; value: string; project: Project; change: (id: string) => void }) => <Row label={label}><select value={value} onChange={e => change(e.target.value)}><option value="">Not set</option>{internal(project, value).map(u => <option key={u.id} value={u.id} title={u.email}>{u.name}</option>)}</select></Row>
+const Person = ({ label, value, project, change }: { label: string; value: string; project: Project; change: (email: string) => void }) => <Row label={label}><select value={project.users.find(u => u.id === value)?.email || value} onChange={e => change(e.target.value)}><option value="">Not set</option>{project.users.filter(u => u.role === 'Internal' || u.email === value || u.id === value).map(u => <option key={u.email} value={u.email} title={u.email}>{u.name}</option>)}</select></Row>
 
 export function Settings() {
   const { project, docs, trns, set } = useStore(), user = useUser(), top = useRef<HTMLDivElement>(null)
@@ -62,7 +62,6 @@ export function Settings() {
       {section === 'General' && <><h2>Project information</h2><p>Select a value to change it.</p>
         <div className="entry">
           <Text label="Project name" value={project.name} change={name => edit({ name })} />
-          <Text label="Project number" value={project.code} change={code => edit({ code })} />
           <Text label="Client name" value={project.client} change={client => edit({ client })} />
           <Text label="Owner" value={project.owner} change={owner => edit({ owner })} />
         </div>
@@ -71,7 +70,7 @@ export function Settings() {
           <Text label="Location" value={project.place} change={place => edit({ place })} />
         </div></>}
       {section === 'Disciplines' && <><h2>Project disciplines</h2><p>A tick means the discipline is active. Only a discipline without documents or transmittals can be deleted.</p>
-        {project.disciplines.map(d => { const n = inDiscipline({ docs, trns }, d.name); return <div key={d.id} className="entry disc">
+        {project.disciplines.map(d => { const n = docs.filter(x => x.discipline === d.name).length; return <div key={d.id} className="entry disc">
           <input type="checkbox" aria-label={`${d.name} is active`} title={d.active ? 'Active' : 'Not active'} checked={d.active} onChange={e => updateDiscipline(d.id, { active: e.target.checked })} />
           <div className="pair">
             <Checked label="Discipline" value={d.name} save={v => checkDiscipline(d.id, 'name', v)} />
@@ -79,11 +78,11 @@ export function Settings() {
             <Checked label="Code" value={d.code} save={v => checkDiscipline(d.id, 'code', v.toUpperCase())} />
             <Person label="Reviewer" value={d.reviewer} project={project} change={reviewer => updateDiscipline(d.id, { reviewer })} />
           </div>
-          {n ? <small>{docs.filter(x => x.discipline === d.name).length} docs</small> : <button className="link" aria-label={`Delete ${d.name}`} onClick={() => edit({ disciplines: project.disciplines.filter(x => x.id !== d.id) })}>Delete</button>}
+          {n ? <small>{n} docs</small> : <button className="link" aria-label={`Delete ${d.name}`} onClick={() => edit({ disciplines: project.disciplines.filter(x => x.id !== d.id) })}>Delete</button>}
         </div> })}
         <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={addDiscipline}>Add discipline</button></div></>}
       {section === 'Users' && <><div className="cardhead"><h2>Project users</h2><button className="main" onClick={() => { setAdding(true); setErr('') }}>Add user</button></div><p>Each email can be used once. Screens show the name, and internal users can be chosen as PIC, reviewer or responsible person.</p>
-        {project.users.map(u => { const n = docs.filter(d => d.pic === u.id).length, k = project.disciplines.filter(d => d.pic === u.id || d.reviewer === u.id).length; return <div key={u.id} className="entry disc user">
+        {project.users.map(u => { const n = docs.filter(d => d.pic === u.id || d.pic === u.email).length, k = project.disciplines.filter(d => [u.id, u.email].includes(d.pic) || [u.id, u.email].includes(d.reviewer)).length; return <div key={u.id} className="entry disc user">
           <div className="pair">
             <Checked label="Name" value={u.name} save={name => name ? updateUser(u.id, { name }) : 'Enter a name.'} />
             <Row label="Category"><select value={u.role} disabled={u.id === user.id} onChange={e => updateUser(u.id, { role: e.target.value as Role })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></Row>
