@@ -1,6 +1,8 @@
 name: Website demo
 on:
   push:
+    branches:
+      - production
   workflow_dispatch:
 permissions:
   contents: read
