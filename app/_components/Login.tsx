@@ -36,8 +36,8 @@ export function Login() {
           <label htmlFor="r-user">User name</label><input id="r-user" required autoComplete="off" /><label htmlFor="r-mail">Email</label><input id="r-mail" type="email" required autoComplete="off" /><button {...recover.button}>Submit</button></>}
         <button type="button" className="link" onClick={() => { setForgot(false); setSent(false) }}>Back to log in</button>
       </form> : <form {...login.form}>
-        <h2>IDMS log in</h2>
-        <p>Welcome to IDMS. Please sign in with your registered account to access your project documents.</p>
+        <h2>EDMS log in</h2>
+        <p>Welcome to EDMS. Please sign in with your registered account to access your project documents.</p>
         <label htmlFor="l-user">Username or email</label><input id="l-user" type="text" required autoComplete="off" name="email" onChange={() => setWrong(false)} /><label htmlFor="l-pass">Password</label><input id="l-pass" type="password" required autoComplete="off" name="password" onChange={() => setWrong(false)} />
         {wrong && <p className="err" role="alert">The email or password is not correct.</p>}
         <button {...login.button}>Log in</button><button type="button" className="link" onClick={() => setForgot(true)}>Forgot password</button>
