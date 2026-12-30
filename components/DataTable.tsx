@@ -60,7 +60,7 @@ export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'N
       <table className={checks ? 'checks' : undefined}>
         <thead>
           <tr>{checks && <th className="chk"><input type="checkbox" aria-label="Select all on this page" disabled={!can.length} checked={all} onChange={() => checks.set(all ? checks.value.filter(k => !can.includes(k)) : [...new Set([...checks.value, ...can])])} /></th>}
-            {seen.map(c => <th key={c.key} style={{ minWidth: c.width && `${c.width / 15}rem` }} aria-sort={sort?.key === c.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
+            {seen.map(c => <th key={c.key} className={id === 'documents' && c.key !== 'title' && c.key !== 'code' ? 'center' : undefined} style={{ minWidth: c.width && `${c.width / 15}rem` }} aria-sort={sort?.key === c.key ? (sort.desc ? 'descending' : 'ascending') : undefined}>
               <button onClick={() => set({ sort: sort?.key === c.key ? { key: c.key, desc: !sort.desc } : { key: c.key } })}>{c.label}<i aria-hidden>{sort?.key === c.key ? (sort.desc ? '↓' : '↑') : ''}</i></button></th>)}</tr>
           {filters && <tr className="filters">{checks && <td className="chk" />}{seen.map(c => <td key={c.key}>{c.options
             ? <select id={`${id}-f-${c.key}`} aria-label={`Filter ${c.label}`} value={f[c.key] || ''} onChange={e => filter(c.key, e.target.value)}><option value="">All</option>{c.options.map(o => <option key={o}>{o}</option>)}</select>
@@ -73,7 +73,7 @@ export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'N
               {head && <tr className="group"><td colSpan={span}><button aria-expanded={!closed} onClick={() => setShut(closed ? shut.filter(x => x !== head) : [...shut, head])}>{head} <span>{totals.get(head)}</span></button></td></tr>}
               {!closed && <tr aria-selected={onSelect ? selected === k : undefined} className={onSelect ? 'pick' : undefined} onClick={onSelect && (() => onSelect(r))}>
                 {checks && <td className="chk" onClick={e => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${k}`} disabled={!checks.allowed(r)} title={checks.allowed(r) ? undefined : checks.why} checked={checks.value.includes(k)} onChange={e => checks.set(e.target.checked ? [...checks.value, k] : checks.value.filter(x => x !== k))} /></td>}
-                {seen.map(c => { const t = c.get(r); return <td key={c.key} data-l={c.label} title={onSelect && t.length > 30 ? t : undefined} className={(c.wide ? 'wide ' : '') + (t ? t.length < 45 ? 'short' : '' : 'blank')}>{c.cell ? c.cell(r) : t}</td> })}</tr>}
+                {seen.map(c => { const t = c.get(r); return <td key={c.key} data-l={c.label} title={onSelect && t.length > 30 ? t : undefined} className={(c.wide ? 'wide ' : '') + (id === 'documents' && c.key !== 'title' && c.key !== 'code' ? 'center ' : '') + (t ? t.length < 45 ? 'short' : '' : 'blank')}>{c.cell ? c.cell(r) : t}</td> })}</tr>}
             </Fragment>
           })}
           {!shown.length && <tr><td className="none" colSpan={span}>{active ? 'Nothing matches these filters.' : empty}</td></tr>}
