@@ -47,6 +47,8 @@ export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'N
   // A closed group keeps its first row, which carries the group heading.
   const flat = g ? list.filter((r, i) => !shut.includes(name(r)) || !i || name(list[i - 1]) !== name(r)) : list
   const pages = Math.max(1, Math.ceil(flat.length / size)), at = Math.min(page, pages - 1)
+  // Long lists show the first, the last and the nearby pages.
+  const near = Array.from({ length: pages }, (_, i) => i).filter(i => pages < 9 || !i || i === pages - 1 || Math.abs(i - at) < 3)
   const shown = flat.slice(at * size, (at + 1) * size)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => { box.current?.scrollTo({ top: 0 }) }, [at, f, sort, size, v.group])
@@ -82,7 +84,7 @@ export function DataTable<T>({ id, cols, rows, rowKey, pageSize = 20, empty = 'N
       <span>{list.length} {list.length === 1 ? 'item' : 'items'}{pages > 1 ? `, page ${at + 1} of ${pages}` : ''}</span>
       {active && <button onClick={() => set({ f: {} })}>Clear filters</button>}
       {view && <label>Lines per page <select id={`${id}-size`} value={size} onChange={e => { setPage(0); set({ size: Number(e.target.value) }) }}>{[20, 50, 100].map(n => <option key={n}>{n}</option>)}</select></label>}
-      {pages > 1 && <span className="pages"><button disabled={!at} onClick={() => setPage(at - 1)}>Previous</button>{Array.from({ length: pages }, (_, i) => <button key={i} aria-current={i === at ? 'page' : undefined} aria-label={`Page ${i + 1}`} onClick={() => setPage(i)}>{i + 1}</button>)}<button disabled={at === pages - 1} onClick={() => setPage(at + 1)}>Next</button></span>}
+      {pages > 1 && <span className="pages"><button disabled={!at} onClick={() => setPage(at - 1)}>Previous</button>{near.map((i, k) => <Fragment key={i}>{k > 0 && i - near[k - 1] > 1 && <span aria-hidden>…</span>}<button aria-current={i === at ? 'page' : undefined} aria-label={`Page ${i + 1}`} onClick={() => setPage(i)}>{i + 1}</button></Fragment>)}<button disabled={at === pages - 1} onClick={() => setPage(at + 1)}>Next</button></span>}
     </div>}
   </div>
 }

@@ -31,7 +31,7 @@ export function Dates({ doc }: { doc: Doc }) {
         <label className="long">Client comment<input id="d-comment" value={comment} onChange={e => on(setComment)(e.target.value)} /></label></>}
       <button className="main" onClick={save}>Save dates</button>
     </div>
-    <p className="who-does">{docon ? <label>Responsible, gets the reminder <select id="d-pic" value={doc.pic} onChange={e => assign(e.target.value)}>{USERS.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label> : <>Responsible: <b>{nameOf(doc.pic)}</b></>}</p>
+    <p className="who-does">{docon ? <label>Responsible, gets the reminder <select id="d-pic" value={doc.pic} onChange={e => assign(e.target.value)}><option value="">Not assigned</option>{USERS.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label> : <>Responsible: <b>{nameOf(doc.pic) || 'Not assigned'}</b></>}</p>
     {back && <p className="hint">{own && own !== auto ? <>Set by hand. <button className="link" onClick={() => on(setOwn)('')}>Use {project.resubmitDays} days after receipt</button></> : `${project.resubmitDays} days after the last received date, from Project settings. Change the date to set it by hand.`}</p>}
     {err && <p className="err" role="alert">{err}</p>}{saved && <p role="status">Dates saved.</p>}
   </section>

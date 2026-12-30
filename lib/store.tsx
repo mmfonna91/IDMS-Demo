@@ -54,7 +54,9 @@ export function StoreProvider({ children, initial, onChange }: { children: React
         const sessionValid = validUser && lastActivity > 0 && Date.now() - lastActivity < SESSION_TIMEOUT
         const projects = Object.fromEntries(PROJECTS.map(p => {
           const defaults = sampleState(p), savedProject = parsed.projects?.[p.code]
-          return [p.code, savedProject ? { ...defaults, ...savedProject, project: { ...defaults.project, ...savedProject.project, disciplines: savedProject.project?.disciplines ?? defaults.project.disciplines, documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering } } } : defaults]
+          // Documents added to the built-in list since the last visit join the saved ones.
+          const known = new Set(savedProject?.docs?.map(d => d.no)), docs = savedProject && [...(savedProject.docs || []), ...defaults.docs.filter(d => !known.has(d.no))]
+          return [p.code, savedProject ? { ...defaults, ...savedProject, docs, project: { ...defaults.project, ...savedProject.project, disciplines: savedProject.project?.disciplines ?? defaults.project.disciplines, documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering } } } : defaults]
         }))
         setData({
           current: sessionValid && PROJECTS.some(p => p.code === parsed.current) ? parsed.current : '',

@@ -37,7 +37,7 @@ function Revisions({ doc }: { doc: Doc }) {
   return <><p>{doc.title}</p><Dates key={`${doc.no}|${doc.revs.length}`} doc={doc} /><h3>Revisions</h3><DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></>
 }
 
-const columns = (p: Project): Col<Doc>[] => {
+const columns = (p: Project, makers: string[]): Col<Doc>[] => {
   const { codes } = p, state = (d: Doc) => docState(d, codes), left = (d: Doc) => dueText(target(d, p), p)
   return [
     { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
@@ -51,6 +51,7 @@ const columns = (p: Project): Col<Doc>[] => {
     { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || '' },
     { key: 'purpose', label: 'Status', width: 84, get: d => d.revs[0]?.purpose || '', options: PURPOSES },
     { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
+    { key: 'by', label: 'Prepared by', width: 140, get: d => d.by || 'MiCE', options: ['MiCE', ...makers] },
     { key: 'trn', label: 'Transmittal no.', width: 200, get: d => d.revs[0]?.transmittal || '', wide: true },
     { key: 'plan', label: 'First plan', width: 112, get: d => fmt(d.plan), sort: d => d.plan, wide: true },
     { key: 'sent', label: 'Send date', width: 112, get: d => fmt(d.revs[0]?.sent), sort: d => d.revs[0]?.sent || '' },
@@ -89,7 +90,8 @@ export function Documents() {
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
   const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [bulk, setBulk] = useState(false), [name, setName] = useState(''), [list, setList] = useState(false), [note, setNote] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
-  const user = useUser(), { docon } = user, cols = useMemo(() => columns(project).filter(c => docon || c.key !== 'trn'), [project, docon])
+  const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
+  const cols = useMemo(() => columns(project, makers).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
   const base = useMemo(() => (view.when === 'due' ? reminders({ docs, project }, user) : docs).filter(d => (view.when !== 'late' || isLate(d, project)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, project, user, view.when, view.q])
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])

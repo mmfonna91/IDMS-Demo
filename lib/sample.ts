@@ -1,3 +1,4 @@
+import { GEPP } from './gepp.ts'
 import { addDays, DISCIPLINES, DOCON, draft, ME, PROJECTS, subjectFor, target, today, USERS, VIEW, type Doc, type Item, type Project, type Purpose, type State, type Transmittal } from './model.ts'
 
 /** Invented documents that fit each project's scope. Replace this module with API calls when the server exists. */
@@ -23,7 +24,7 @@ const kind = (t: string) => t.startsWith('Datasheet') || t.includes('datasheet')
 /** By position in the project's code list: approved, with comments, revise, information. */
 const COMMENT = ['', 'Update the marked-up notes and resubmit.', 'Design basis does not match the latest process data. Revise and resubmit.', '']
 const REVIEWER: Record<string, string> = {
-  Process: 'process.lead', Instrument: 'instrument.lead', 'Mechanical rotating': 'rotating.lead', 'Mechanical static': 'static.lead', Electrical: 'electrical.lead', Piping: 'piping.lead',
+  Process: 'process.lead', Instrument: 'instrument.lead', 'Mechanical rotating': 'rotating.lead', 'Mechanical static': 'static.lead', Mechanical: 'mechanical.lead', Electrical: 'electrical.lead', Piping: 'piping.lead',
   'Civil and structural': 'civil.lead', 'Fire protection': 'fire.lead', Commissioning: 'commissioning.lead',
 }
 export const CONTACTS = [
@@ -42,9 +43,18 @@ const PIC: Record<string, string> = {
 }
 export const leadOf = (discipline: string) => `${REVIEWER[discipline]}@client.example`
 
+/** The real deliverable list of 2625. Its file has no document numbers, so these are provisional: project, discipline, type and a running number. */
+function geppDocs(p: Project): Doc[] {
+  const seq: Record<string, number> = {}
+  return GEPP.flatMap(([discipline, type, by, titles]) => titles.map(title => {
+    const start = `${p.prefix}-${p.disciplines.find(d => d.name === discipline)!.code}-${type}`
+    return { no: `${start}-${String(seq[start] = (seq[start] || 0) + 1).padStart(p.numbering.sequenceLength, '0')}`, ownNo: '', title, discipline, pic: '', plan: '', revs: [], ...(by && { by }) }
+  }))
+}
+
 export function sampleState(project: Project): State {
   const at = PROJECTS.indexOf(project)
-  const now = today(), docs: Doc[] = [], trns: Transmittal[] = []
+  const now = today(), docs: Doc[] = project.code === '2625' ? geppDocs(project) : [], trns: Transmittal[] = []
   // Submissions made on one day in one discipline travel in one transmittal, as they would in practice.
   const batches = new Map<string, { d: string; day: number; rows: { doc: Doc; rev: number; code?: number; reply?: number }[] }>()
   const codes = [0, undefined, 1, 0, undefined, 2, 3, 0, 1, undefined, 0]

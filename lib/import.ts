@@ -128,10 +128,10 @@ export function applyList(s: State, rows: Check[]): State {
 /** A small list with new, changed and faulty rows, so the import can be tried without a file. */
 export function sampleList(p: Project, docs: Doc[]): Uint8Array {
   const old = docs.find(d => !d.revs.length) || docs[0], ds = [...new Set(docs.map(d => d.discipline))], day = (n: number) => fmt(addDays(today(), n))
-  const row = (k: number, title: string, days: number) => { const d = ds[k % ds.length]; return [`${p.prefix}-${DISCIPLINES[d]}-DOC-${9001 + k}`, title, d, day(days), nameOf(docs.find(x => x.discipline === d)!.pic), `MC-${9001 + k}`] }
+  const row = (k: number, title: string, days: number) => { const d = ds[k % ds.length]; return [`${p.prefix}-${DISCIPLINES[d]}-DOC-${9001 + k}`, title, d, day(days), nameOf(docs.find(x => x.discipline === d)!.pic) || USERS[1].name, `MC-${9001 + k}`] }
   return workbook('Document list', [COLUMNS,
     row(0, 'General notes and symbols', 3), row(1, 'Material take-off', 6), row(2, 'Installation details', 20), row(3, 'As-built mark-up', 34),
-    [old.no, old.title, old.discipline, day(5), nameOf(old.pic), ''],
+    [old.no, old.title, old.discipline, day(5), nameOf(old.pic) || USERS[1].name, ''],
     row(0, 'General notes and symbols', 3),
     [`${p.prefix}-XXX-DOC-9005`, 'Landscape plan', 'Landscape', '31/02/2027', 'Nobody', ''],
   ])

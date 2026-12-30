@@ -16,13 +16,23 @@ test('delay counts calendar days after the due date', () => {
 test('every sample project covers all document states and is consistent', () => {
   for (const p of PROJECTS) {
     const s = sampleState(p)
-    if (s.docs.length) assert.equal(new Set(s.docs.map(d => docState(d, p.codes))).size, 4, p.code)
+    const used = s.docs.some(d => d.revs.length)
+    if (used) assert.equal(new Set(s.docs.map(d => docState(d, p.codes))).size, 4, p.code)
     assert.equal(new Set(s.docs.map(d => d.no)).size, s.docs.length)
     assert.equal(new Set(s.trns.map(t => t.no)).size, s.trns.length)
-    if (s.docs.length) assert.ok(sampleFiles(s, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
+    if (used) assert.ok(sampleFiles(s, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
     for (const t of s.trns) { assert.ok(t.sent <= today(), `${t.no} is dated in the future`); assert.ok(!t.no || t.no.startsWith(p.code)) }
     for (const d of s.docs) for (const r of d.revs) assert.ok(s.trns.some(t => t.no === r.transmittal))
   }
+})
+test('the GEPP list is complete, unassigned and undated', () => {
+  const { docs, project } = sampleState(PROJECTS[0]), n = (f: (d: typeof docs[number]) => boolean) => docs.filter(f).length
+  assert.deepEqual(['Process', 'Mechanical', 'Piping', 'Civil and structural', 'Electrical', 'Instrument'].map(x => n(d => d.discipline === x)), [242, 106, 74, 583, 1143, 58])
+  assert.equal(docs.length, 2206); assert.equal(n(d => !!d.by), 152)
+  assert.ok(docs.every(d => !d.pic && !d.plan && !d.revs.length && docState(d, project.codes) === 'Not submitted'))
+  assert.equal(reminders({ docs, project }, USERS[0]).length, 0)
+  const r = checkList([{ row: 1, cells: ['Document no.', 'Title', 'Discipline', 'First plan', 'PIC'] }, { row: 2, cells: [docs[0].no, docs[0].title, docs[0].discipline, '2027-01-15', 'engineer'] }], docs)
+  assert.ok('rows' in r && r.rows[0].result === 'Update')
 })
 test('file names are checked against the format and the document list', () => {
   const d = s.docs.find(x => x.discipline === 'Instrument' && x.revs.length)!
@@ -97,10 +107,10 @@ test('an imported list adds, updates and refuses rows', async () => {
 test('people see their own reminders and Document Control sees all of them', () => {
   for (const p of PROJECTS) {
     const s = sampleState(p), all = reminders(s, USERS[0]), own = USERS.slice(1).map(u => reminders(s, u))
-    assert.ok(s.docs.every(d => USERS.some(u => u.id === d.pic && !u.docon)))
+    assert.ok(s.docs.every(d => !d.pic && !d.plan || USERS.some(u => u.id === d.pic && !u.docon)))
     assert.equal(own.reduce((n, l) => n + l.length, 0), all.length)
     own.forEach((l, i) => assert.ok(l.every(d => d.pic === USERS[i + 1].id)))
-    if (s.docs.length) assert.ok(all.length > 3 && own.filter(l => l.length).length > 1, p.code)
+    if (s.docs.some(d => d.plan)) assert.ok(all.length > 3 && own.filter(l => l.length).length > 1, p.code)
   }
 })
 

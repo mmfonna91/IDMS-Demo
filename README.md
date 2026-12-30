@@ -15,6 +15,7 @@ Perlu Node.js 22.18 atau lebih baru.
 - `screens/`: satu file per layar.
 - `components/`: menu, tabel, dialog, editor pesan.
 - `lib/model.ts`: tipe data dan aturan.
+- `lib/gepp.ts`: daftar deliverable asli proyek 2625 (GEPP Minahasa 150 MW), 2.206 judul. Nomor dokumennya sementara dan dibuat otomatis; tanggal rencana dan penanggung jawab dikosongkan karena tidak ada di file sumber.
 - `lib/sample.ts`: dokumen contoh fiktif, terpisah untuk setiap proyek di `PROJECTS` (`lib/model.ts`). Bagian ini yang diganti dengan panggilan API.
 - `app/`: alamat halaman Next.js. Warna tema ada di awal `app/globals.css`.
 - `public/`: logo. Tulisan MiCE berasal dari Company Profile 2026; tulisan Enjinering disusun sendiri. Ganti dengan file logo resmi jika ada.

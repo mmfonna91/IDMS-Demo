@@ -25,8 +25,11 @@ export interface Doc {
   ownNo: string
   title: string
   discipline: string
-  /** Id of the user who must submit it. The reminder goes to this person. */
+  /** Who prepares it, when that is not MiCE. */
+  by?: string
+  /** Id of the user who must submit it, or empty while nobody is assigned. The reminder goes to this person. */
   pic: string
+  /** Empty until a date is planned. */
   plan: string
   /** Newest first. */
   revs: Revision[]
@@ -120,7 +123,7 @@ export interface Project { code: string; prefix: string; name: string; service: 
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
 const DAYS = { reviewDays: 14, resubmitDays: 14, remindDays: 7 }
-/** Names, places and services follow the MiCE company profile. Clients are described, not named, and every number, date and document is invented. */
+/** Names, places and services follow the MiCE company profile. Clients are described, not named, and every number, date and document is invented, except the real deliverable titles of 2625 in gepp.ts. */
 const DISCIPLINE_CONFIG: Record<string, DisciplineSetting[]> = {
   '2625': ['Process','Mechanical','Electrical','Instrument','Civil and structural','Piping','Commissioning'].map((name, i) => ({ id: `d${i+1}`, name, code: ['PRS','MEC','ELE','INS','CIV','PIP','COM'][i], active: true, pic: '', reviewer: '' })),
   DEMO2: ['Process','Mechanical rotating','Mechanical static','Instrument','Commissioning'].map((name, i) => ({ id: `d${i+1}`, name, code: ['PRS','ROT','STA','INS','COM'][i], active: true, pic: '', reviewer: '' })),
@@ -154,7 +157,7 @@ export const signIn = (email: string, password: string) => USERS.find(u => u.ema
 export const nameOf = (id: string) => USERS.find(u => u.id === id)?.name || ''
 export const DOCON = ['doc.control@client.example', 'doc.control2@client.example']
 export const DISCIPLINES: Record<string, string> = {
-  Process: 'PRS', Instrument: 'INC', 'Mechanical rotating': 'ROT', 'Mechanical static': 'STA', Electrical: 'ELE', Piping: 'PIP',
+  Process: 'PRS', Instrument: 'INC', 'Mechanical rotating': 'ROT', 'Mechanical static': 'STA', Mechanical: 'MEC', Electrical: 'ELE', Piping: 'PIP',
   'Civil and structural': 'CIV', 'Fire protection': 'FIR', Commissioning: 'COM',
 }
 export const nextNumber = (project: Project, trns: Transmittal[], discipline: string) => {
