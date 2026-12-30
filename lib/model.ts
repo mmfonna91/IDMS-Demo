@@ -114,15 +114,29 @@ export function readFileName(file: string, docs: Doc[], discipline: string, take
   return { item: { file, docNo: no, title: doc.title, rev, purpose } }
 }
 
-export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[] }
+export interface DisciplineSetting { id: string; name: string; code: string; active: boolean; pic: string; reviewer: string }
+export interface DocumentTypeSetting { id: string; name: string; code: string; active: boolean }
+export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[]; disciplines: DisciplineSetting[]; documentTypes: DocumentTypeSetting[]; numbering: { separator: string; sequenceLength: number; transmittalPrefix: string } }
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
 const DAYS = { reviewDays: 14, resubmitDays: 14, remindDays: 7 }
 /** Names, places and services follow the MiCE company profile. Clients are described, not named, and every number, date and document is invented. */
+const DISCIPLINE_CONFIG: Record<string, DisciplineSetting[]> = {
+  '2625': ['Process','Mechanical','Electrical','Instrument','Civil and structural','Piping','Commissioning'].map((name, i) => ({ id: `d${i+1}`, name, code: ['PRS','MEC','ELE','INS','CIV','PIP','COM'][i], active: true, pic: '', reviewer: '' })),
+  DEMO2: ['Process','Mechanical rotating','Mechanical static','Instrument','Commissioning'].map((name, i) => ({ id: `d${i+1}`, name, code: ['PRS','ROT','STA','INS','COM'][i], active: true, pic: '', reviewer: '' })),
+  DEMO6: ['Civil and structural','Electrical','Mechanical static','Piping','Instrument','Fire protection'].map((name, i) => ({ id: `d${i+1}`, name, code: ['CIV','ELE','STA','PIP','INS','FIR'][i], active: true, pic: '', reviewer: '' })),
+}
+const DOCUMENT_TYPES: DocumentTypeSetting[] = [
+  { id: 'dt1', name: 'Drawing', code: 'DWG', active: true }, { id: 'dt2', name: 'Document', code: 'DOC', active: true },
+  { id: 'dt3', name: 'Calculation', code: 'CAL', active: true }, { id: 'dt4', name: 'Datasheet', code: 'DAT', active: true },
+  { id: 'dt5', name: 'Specification', code: 'SPC', active: true },
+]
+const NUMBERING = { separator: '-', sequenceLength: 4, transmittalPrefix: 'T' }
+
 export const PROJECTS: Project[] = [
-  { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', ...DAYS, codes: LETTERS },
-  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
-  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS },
+  { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG['2625'], documentTypes: DOCUMENT_TYPES, numbering: NUMBERING },
+  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]), disciplines: DISCIPLINE_CONFIG.DEMO2, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING },
+  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING },
 ]
 export const ME = 'docont@miceenjinering.com'
 /** Sample accounts, named by job so that no real person appears.
@@ -145,7 +159,8 @@ export const DISCIPLINES: Record<string, string> = {
 }
 export const nextNumber = (project: Project, trns: Transmittal[], discipline: string) => {
   const used = trns.filter(t => t.dir === 'Consultant to client' && t.discipline === discipline && t.no).map(t => Number(t.no.slice(-4)))
-  return `${project.code}-${DISCIPLINES[discipline]}-CST-CLT-T-${String(Math.max(0, ...used) + 1).padStart(4, '0')}`
+  const code = project.disciplines.find(d => d.name === discipline)?.code || DISCIPLINES[discipline] || 'GEN'
+  return `${project.code}-${code}-CST-CLT-${project.numbering.transmittalPrefix}-${String(Math.max(0, ...used) + 1).padStart(project.numbering.sequenceLength, '0')}`
 }
 
 /** How the document table is shown. */
