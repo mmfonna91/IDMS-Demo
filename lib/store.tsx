@@ -52,7 +52,10 @@ export function StoreProvider({ children, initial, onChange }: { children: React
         const parsed = JSON.parse(saved) as Data
         const validUser = USERS.some(u => u.id === parsed.user)
         const sessionValid = validUser && lastActivity > 0 && Date.now() - lastActivity < SESSION_TIMEOUT
-        const projects = Object.fromEntries(PROJECTS.map(p => [p.code, parsed.projects?.[p.code] ?? sampleState(p)]))
+        const projects = Object.fromEntries(PROJECTS.map(p => {
+          const defaults = sampleState(p), savedProject = parsed.projects?.[p.code]
+          return [p.code, savedProject ? { ...defaults, ...savedProject, project: { ...defaults.project, ...savedProject.project, disciplines: savedProject.project?.disciplines ?? defaults.project.disciplines, documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering } } } : defaults]
+        }))
         setData({
           current: sessionValid && PROJECTS.some(p => p.code === parsed.current) ? parsed.current : '',
           user: sessionValid ? parsed.user : undefined,
