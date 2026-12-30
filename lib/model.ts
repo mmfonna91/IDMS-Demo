@@ -120,12 +120,9 @@ const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments',
 const DAYS = { reviewDays: 14, resubmitDays: 14, remindDays: 7 }
 /** Names, places and services follow the MiCE company profile. Clients are described, not named, and every number, date and document is invented. */
 export const PROJECTS: Project[] = [
-  { code: 'DEMO1', prefix: 'SKP', name: 'PLTMG Sekupang 50 MW', service: 'Detailed engineering design', place: 'Batam', client: 'Power utility', ...DAYS, codes: LETTERS },
+  { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', ...DAYS, codes: LETTERS },
   { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]) },
-  { code: 'DEMO3', prefix: 'SNR', name: 'Senoro Gas Plant, Produced Water System Upgrade', service: 'Detailed engineering design', place: 'Banggai, Central Sulawesi', client: 'Gas field operator', ...DAYS, codes: codes(['1', 'Approved', true], ['2', 'Approved with comments', false], ['3', 'Not approved', false], ['4', 'For information', true]) },
-  { code: 'DEMO4', prefix: 'BNO', name: 'LNG Terminal Relocation, Regasification Facilities', service: 'Detailed engineering design', place: 'Tanjung Benoa, Bali', client: 'Port operator', ...DAYS, codes: LETTERS },
-  { code: 'DEMO5', prefix: 'CLM', name: 'Mini LNG Plant Cilamaya', service: 'Detailed engineering design', place: 'West Java', client: 'LNG plant owner', ...DAYS, codes: LETTERS },
-  { code: 'DEMO6', prefix: 'MNY', name: 'Manyar Smelter, Substations and Service Buildings', service: 'Detailed engineering design and project management', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS },
+  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS },
 ]
 export const ME = 'docont@miceenjinering.com'
 /** Sample accounts, named by job so that no real person appears.
