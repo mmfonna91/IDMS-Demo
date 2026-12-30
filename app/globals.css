@@ -418,3 +418,19 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-folder{align-self:center;justify-self:center;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:56px;height:56px;margin:auto;line-height:0}
 .project-folder svg{display:block;flex:none;width:36px;height:36px;margin:0}
 @media(max-width:1050px){.project-search{width:min(100%,480px);height:42px;min-height:42px}.project-search input{height:40px;min-height:40px}}
+
+/* Project card action menu, matching the approved three-dot design. */
+.projects.project-cards>li{position:relative;padding-right:48px}
+.projects.project-cards .project-select{grid-template-columns:clamp(58px,5vw,72px) minmax(220px,1.55fr) repeat(3,minmax(125px,.8fr)) 0}
+.projects.project-cards .project-arrow{display:none}
+.project-actions{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:5}
+.project-actions>summary{list-style:none;cursor:pointer;width:38px;height:38px;border:1px solid #d4e1ed;border-radius:9px;background:#fff;color:#173b69;display:grid;place-items:center}
+.project-actions>summary::-webkit-details-marker{display:none}
+.project-actions>summary span{font-size:1.55rem;line-height:1;transform:translateY(-2px)}
+.project-actions[open]>summary,.project-actions>summary:hover{background:#e5f1fa;border-color:#b9d5eb}
+.project-actions-menu{position:absolute;right:0;top:calc(100% + 5px);width:158px;padding:6px;background:#fff;border:1px solid #d5e1eb;border-radius:10px;box-shadow:0 8px 24px rgba(18,45,75,.16);z-index:20}
+.project-actions-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:6px 9px;border:0;border-radius:6px;background:transparent;color:#233b59;text-align:left;font-size:.83rem;white-space:nowrap}
+.project-actions-menu button:hover{background:#edf5fb}
+.project-actions-menu button>span{width:17px;text-align:center;color:#1768b3;font-size:1rem}
+@media(max-width:1050px){.projects.project-cards>li{padding-right:44px}.project-actions{right:8px}.project-actions>summary{width:34px;height:34px}}
+@media(max-width:760px){.projects.project-cards>li{padding-right:42px}.projects.project-cards .project-select{grid-template-columns:48px minmax(0,1fr) 0}.project-actions{right:7px}}
