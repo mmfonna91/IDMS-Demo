@@ -453,6 +453,9 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-actions-menu button>span{width:15px;font-size:.9rem}
 @media(max-width:1050px){.project-actions>summary{width:28px;height:28px}}
 
+/* Add clearance above the first project card so its top border is fully visible. */
+.projects.project-cards{margin-top:10px}
+
 /* Search field spans the same content width as the project list frame. */
 .project-sticky .project-tools{width:100%;display:flex;align-items:center}
 .project-search{width:100%;max-width:none;box-sizing:border-box}
