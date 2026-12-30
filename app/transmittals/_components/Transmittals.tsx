@@ -1,13 +1,13 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { DataTable, type Col } from '@/components/DataTable.tsx'
-import { DISCIPLINES, fmt, type Transmittal } from '@/lib/model.ts'
+import { disciplineNames, fmt, type Transmittal } from '@/lib/model.ts'
 import { A, useNav, useStore } from '@/lib/store.tsx'
 
-const cols = (box: Box): Col<Transmittal>[] => [
+const cols = (box: Box, disciplines: string[]): Col<Transmittal>[] => [
   { key: 'no', label: 'Transmittal no.', width: 300, get: t => t.no || 'Not numbered yet', cell: t => <A to={`/transmittals/${t.id}`} onClick={e => e.stopPropagation()}><b className="docno">{t.no || 'Not numbered yet'}</b></A> },
   { key: 'subject', label: 'Subject', width: 260, get: t => t.subject },
-  { key: 'disc', label: 'Discipline', width: 150, get: t => t.discipline, options: Object.keys(DISCIPLINES) },
+  { key: 'disc', label: 'Discipline', width: 150, get: t => t.discipline, options: disciplines },
   { key: 'n', label: 'Documents', width: 104, get: t => String(t.items.length), sort: t => t.items.length },
   ...(box === 'drafts' ? [] : [{ key: 'sent', label: 'Send date', width: 118, get: (t: Transmittal) => fmt(t.sent), sort: (t: Transmittal) => t.sent }]),
   { key: 'due', label: 'Due date', width: 118, get: t => fmt(t.due), sort: t => t.due },
@@ -17,8 +17,8 @@ const BOX = { in: ['Transmittal in', 'FYI', 'No returns from the client yet.'], 
 export type Box = keyof typeof BOX
 
 export function Transmittals({ box }: { box: Box }) {
-  const { trns, set } = useStore(), { go } = useNav(), [sel, setSel] = useState<string[]>([]), [title, status, empty] = BOX[box]
-  const rows = useMemo(() => trns.filter(t => t.status === status), [trns, status]), c = useMemo(() => cols(box), [box])
+  const { trns, project, set } = useStore(), { go } = useNav(), [sel, setSel] = useState<string[]>([]), [title, status, empty] = BOX[box]
+  const rows = useMemo(() => trns.filter(t => t.status === status), [trns, status]), c = useMemo(() => cols(box, disciplineNames(project, trns)), [box, project, trns])
   return <>
     <div className="head"><h1>{title}</h1>
       {box === 'drafts' && <button disabled={!sel.length} onClick={() => { set(s => ({ ...s, trns: s.trns.filter(t => !sel.includes(t.id)) })); setSel([]) }}>Delete selected{sel.length ? ` (${sel.length})` : ''}</button>}

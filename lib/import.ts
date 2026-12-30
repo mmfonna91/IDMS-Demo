@@ -1,10 +1,10 @@
-import { addDays, DISCIPLINES, fmt, iso, nameOf, today, USERS, type Doc, type Project, type State } from './model.ts'
+import { addDays, DISCIPLINES, fmt, iso, nameOf, today, type Doc, type Project, type State } from './model.ts'
 import { workbook } from './xlsx.ts'
 
 /** Reads a document list from Excel or CSV and checks every row before anything is added. */
 export interface Line { row: number; cells: string[] }
 export type Result = 'New' | 'Update' | 'No change' | 'Error'
-export interface Check { row: number; no: string; ownNo: string; title: string; discipline: string; plan: string; pic: string; result: Result; problem: string }
+export interface Check { row: number; no: string; ownNo: string; title: string; discipline: string; plan: string; pic: string; picId: string; result: Result; problem: string }
 
 export const COLUMNS = ['Document no.', 'Document title', 'Discipline', 'First submission plan', 'Responsible', 'Consultant doc no.']
 /** The last column may be left out. */
@@ -88,18 +88,18 @@ export function readDate(s: string): string {
 const key = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
 const NAMES = [['documentno', 'documentnumber', 'docno'], ['documenttitle', 'title'], ['discipline'], ['firstsubmissionplan', 'firstplan', 'plandate'], ['responsible', 'responsibleperson', 'pic'], ['consultantdocno', 'consultantdocumentno']]
 
-export function checkList(lines: Line[], docs: Doc[]): { rows: Check[] } | { error: string } {
+export function checkList(lines: Line[], docs: Doc[], p: Project): { rows: Check[] } | { error: string } {
   const at = lines.slice(0, 20).findIndex(l => l.cells.some(c => NAMES[0].includes(key(c))))
   if (at < 0) return { error: 'No column named "Document no." was found. Use the column names shown above.' }
   const heads = lines[at].cells.map(key), pos = NAMES.map(n => heads.findIndex(h => n.includes(h)))
   const missing = REQUIRED.filter((_, i) => pos[i] < 0)
   if (missing.length) return { error: `Missing ${missing.length > 1 ? 'columns' : 'column'}: ${missing.join(', ')}.` }
-  const seen = new Set<string>(), rows: Check[] = []
+  const seen = new Set<string>(), rows: Check[] = [], equal = (a: string, b: string) => !!b && a.toLowerCase() === b.toLowerCase()
   for (const { row, cells } of lines.slice(at + 1)) {
     const [rawNo, title, disc, date, who, ownNo] = pos.map(p => p < 0 ? '' : cells[p] || ''), no = rawNo.toUpperCase()
     if (!(no || title || disc || date || who || ownNo) || no === EXAMPLE) continue
-    const discipline = Object.entries(DISCIPLINES).find(([n, c]) => [n.toLowerCase(), c.toLowerCase()].includes(disc.toLowerCase()))?.[0] || ''
-    const pic = USERS.find(u => [u.name, u.email, u.id].some(x => x.toLowerCase() === who.toLowerCase()))?.id || ''
+    const discipline = p.disciplines.find(d => [d.name, d.code, DISCIPLINES[d.name] || d.code].some(x => equal(x, disc)))?.name || ''
+    const pic = p.users.find(u => u.role !== 'External' && [u.email, u.id].some(x => equal(x, who)))?.id || p.users.find(u => u.role !== 'External' && equal(u.name, who))?.id || ''
     const plan = readDate(date), old = docs.find(d => d.no === no), bad: string[] = []
     if (!no) bad.push('Document no. is empty')
     else if (!/^[A-Z0-9.-]+$/.test(no)) bad.push('Document no. may only have letters, numbers, dots and hyphens')
@@ -111,14 +111,14 @@ export function checkList(lines: Line[], docs: Doc[]): { rows: Check[] } | { err
     if (!pic) bad.push(who ? `Responsible "${who}" is not a user` : 'Responsible is empty')
     if (no) seen.add(no)
     const same = old && old.title === title && old.discipline === discipline && old.plan === plan && old.pic === pic && (!ownNo || old.ownNo === ownNo)
-    rows.push({ row, no, ownNo, title, discipline: discipline || disc, plan: plan || date, pic: pic ? nameOf(pic) : who, result: bad.length ? 'Error' : !old ? 'New' : same ? 'No change' : 'Update', problem: bad.join('. ') })
+    rows.push({ row, no, ownNo, title, discipline: discipline || disc, plan: plan || date, pic: pic ? nameOf(pic, p) : who, picId: pic, result: bad.length ? 'Error' : !old ? 'New' : same ? 'No change' : 'Update', problem: bad.join('. ') })
   }
   return rows.length ? { rows } : { error: 'The file has no documents below the column names.' }
 }
 
 /** Adds new documents and updates existing ones. Rows with errors are left out, and revisions are never touched. */
 export function applyList(s: State, rows: Check[]): State {
-  const of = (r: Check) => ({ no: r.no, title: r.title, discipline: r.discipline, plan: r.plan, pic: USERS.find(u => u.name === r.pic)!.id }), up = new Map(rows.filter(r => r.result === 'Update').map(r => [r.no, r]))
+  const of = (r: Check) => ({ no: r.no, title: r.title, discipline: r.discipline, plan: r.plan, pic: r.picId }), up = new Map(rows.filter(r => r.result === 'Update').map(r => [r.no, r]))
   return { ...s, docs: [
     ...s.docs.map(d => { const r = up.get(d.no); return r ? { ...d, ...of(r), ownNo: r.ownNo || d.ownNo } : d }),
     ...rows.filter(r => r.result === 'New' && !s.docs.some(d => d.no === r.no)).map(r => ({ ...of(r), ownNo: r.ownNo, revs: [] })),
@@ -127,11 +127,11 @@ export function applyList(s: State, rows: Check[]): State {
 
 /** A small list with new, changed and faulty rows, so the import can be tried without a file. */
 export function sampleList(p: Project, docs: Doc[]): Uint8Array {
-  const old = docs.find(d => !d.revs.length) || docs[0], ds = [...new Set(docs.map(d => d.discipline))], day = (n: number) => fmt(addDays(today(), n))
-  const row = (k: number, title: string, days: number) => { const d = ds[k % ds.length]; return [`${p.prefix}-${DISCIPLINES[d]}-DOC-${9001 + k}`, title, d, day(days), nameOf(docs.find(x => x.discipline === d)!.pic) || USERS[1].name, `MC-${9001 + k}`] }
+  const old = docs.find(d => !d.revs.length) || docs[0], ds = [...new Set(docs.map(d => d.discipline))], who = (id: string) => nameOf(id, p) || p.users.find(u => u.role !== 'External')!.name, day = (n: number) => fmt(addDays(today(), n))
+  const row = (k: number, title: string, days: number) => { const d = ds[k % ds.length]; return [`${p.prefix}-${p.disciplines.find(x => x.name === d)?.code || 'GEN'}-DOC-${9001 + k}`, title, d, day(days), who(docs.find(x => x.discipline === d)!.pic), `MC-${9001 + k}`] }
   return workbook('Document list', [COLUMNS,
     row(0, 'General notes and symbols', 3), row(1, 'Material take-off', 6), row(2, 'Installation details', 20), row(3, 'As-built mark-up', 34),
-    [old.no, old.title, old.discipline, day(5), nameOf(old.pic) || USERS[1].name, ''],
+    [old.no, old.title, old.discipline, day(5), who(old.pic), ''],
     row(0, 'General notes and symbols', 3),
     [`${p.prefix}-XXX-DOC-9005`, 'Landscape plan', 'Landscape', '31/02/2027', 'Nobody', ''],
   ])

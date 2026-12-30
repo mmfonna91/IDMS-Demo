@@ -26,7 +26,7 @@ export function ImportList({ open, onClose, onDone }: { open: boolean; onClose: 
     setRows([]); setErr(''); setName(file)
     if (!/\.(xlsx|csv)$/i.test(file)) return setErr('Choose an .xlsx or .csv file. Save an older .xls file as .xlsx first.')
     try {
-      const r = checkList(await readList(file, await load()), docs)
+      const r = checkList(await readList(file, await load()), docs, project)
       if ('error' in r) setErr(r.error); else setRows(r.rows)
     } catch { setErr('This file could not be read. Save it again as .xlsx in Excel and retry.') }
   }

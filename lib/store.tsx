@@ -59,7 +59,9 @@ export function StoreProvider({ children, initial, onChange }: { children: React
           // Untouched documents saved before the samples had dates and people take them now.
           const fill = (d: Doc) => { const x = fresh.get(d.no); if (!x) return d; return { ...d, ...(x.purpose ? { purpose: x.purpose } : {}), ...(!d.pic && !d.plan && !d.revs.length ? { pic: x.pic, plan: x.plan } : {}) } }
           const docs = savedProject && [...(savedProject.docs || []).map(fill), ...defaults.docs.filter(d => !known.has(d.no))]
-          return [p.code, savedProject ? { ...defaults, ...savedProject, view: { ...defaults.view, ...savedProject.view, hidden: VIEW.hidden }, docs, project: { ...defaults.project, ...savedProject.project, disciplines: savedProject.project?.disciplines ?? defaults.project.disciplines, documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering }, revisionSequences: { ...defaults.project.revisionSequences, ...savedProject.project?.revisionSequences } } } : defaults]
+          // PIC and reviewer were free text before the project had a user list.
+          const who = (v: string) => (savedProject?.project?.users ?? defaults.project.users).find(u => [u.id, u.email, u.name].some(x => x.toLowerCase() === v.trim().toLowerCase()))?.id || ''
+          return [p.code, savedProject ? { ...defaults, ...savedProject, view: { ...defaults.view, ...savedProject.view, hidden: VIEW.hidden }, docs, project: { ...defaults.project, ...savedProject.project, disciplines: (savedProject.project?.disciplines ?? defaults.project.disciplines).map(d => ({ ...d, pic: who(d.pic), reviewer: who(d.reviewer) })), documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering }, revisionSequences: { ...defaults.project.revisionSequences, ...savedProject.project?.revisionSequences } } } : defaults]
         }))
         setData({
           current: sessionValid && PROJECTS.some(p => p.code === parsed.current) ? parsed.current : '',

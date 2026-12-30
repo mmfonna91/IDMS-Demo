@@ -35,13 +35,12 @@ export const CONTACTS = [
   { email: DOCON[0], role: 'Lead', discipline: 'Document control' },
   { email: 'project.manager@client.example', role: 'Project', discipline: 'Project' },
 ]
-export const PO_LIST = Object.keys(DISCIPLINES).map(d => ({ discipline: d, consultant: 'MiCE Enjinering', pics: [ME, USERS[1].email] }))
 /** Who is responsible for a new sample document. */
 const PIC: Record<string, string> = {
   Process: 'engineer', Instrument: 'instrument', 'Mechanical rotating': 'mechanical', 'Mechanical static': 'mechanical', Mechanical: 'mechanical', Electrical: 'electrical', Piping: 'mechanical',
   'Civil and structural': 'civil', 'Fire protection': 'engineer', Commissioning: 'instrument',
 }
-export const leadOf = (discipline: string) => `${REVIEWER[discipline]}@client.example`
+export const leadOf = (discipline: string) => REVIEWER[discipline] ? `${REVIEWER[discipline]}@client.example` : DOCON[0]
 
 /** The real deliverable titles of 2625 with invented numbers (project, discipline, type, running number), planned dates and responsible people.
  * Plans start slowly and run for eight months. Documents that others prepare get neither a date nor a person. */

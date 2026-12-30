@@ -120,7 +120,10 @@ export function readFileName(file: string, docs: Doc[], discipline: string, take
 
 export interface DisciplineSetting { id: string; name: string; code: string; active: boolean; pic: string; reviewer: string }
 export interface DocumentTypeSetting { id: string; name: string; code: string; active: boolean }
-export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[]; disciplines: DisciplineSetting[]; documentTypes: DocumentTypeSetting[]; numbering: { separator: string; sequenceLength: number; transmittalPrefix: string }; revisionSequences: Record<Purpose, string[]> }
+export type Role = 'Admin' | 'Internal' | 'External'
+/** A person in one project. The email is unique in the project; screens show the name. Documents and disciplines point to the id. */
+export interface Member { id: string; name: string; email: string; role: Role }
+export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; owner: string; users: Member[]; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[]; disciplines: DisciplineSetting[]; documentTypes: DocumentTypeSetting[]; numbering: { separator: string; sequenceLength: number; transmittalPrefix: string }; revisionSequences: Record<Purpose, string[]> }
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
 const DAYS = { reviewDays: 14, resubmitDays: 14, remindDays: 7 }
@@ -134,11 +137,6 @@ const DOCUMENT_TYPES: DocumentTypeSetting[] = [{ id: 'dt1', name: 'Drawing', cod
 const NUMBERING = { separator: '-', sequenceLength: 4, transmittalPrefix: 'T' }
 const REVISION_SEQUENCES: Record<Purpose, string[]> = { IFA: ['0', '1', '2', '3'], IFI: ['0', '1', '2', '3'], IFC: ['0', 'A', 'B', 'C', 'D'] }
 
-export const PROJECTS: Project[] = [
-  { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG['2625'], documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
-  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]), disciplines: DISCIPLINE_CONFIG.DEMO2, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
-  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
-]
 export const ME = 'docont@miceenjinering.com'
 /** Sample accounts, named by job so that no real person appears.
  * Only Document Control works with transmittals and project settings, which hold the review codes, and sees everyone's reminders.
@@ -149,10 +147,31 @@ export const USERS: User[] = [
   { id: 'engineer', name: 'Engineer', email: 'mirza.fonna@miceenjinering.com' },
   ...['Mechanical', 'Electrical', 'Instrument', 'Civil'].map(n => ({ id: n.toLowerCase(), name: `${n} engineer`, email: `${n.toLowerCase()}@mice.example` })),
 ]
+/** The people every project starts with. */
+const MEMBERS: Member[] = [
+  ...USERS.map(({ id, name, email, docon }): Member => ({ id, name, email, role: docon ? 'Admin' : 'Internal' })),
+  { id: 'client', name: 'Client document control', email: 'doc.control@client.example', role: 'External' },
+]
+
+export const PROJECTS: Project[] = [
+  { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', owner: '', users: MEMBERS, ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG['2625'], documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
+  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', owner: '', users: MEMBERS, ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]), disciplines: DISCIPLINE_CONFIG.DEMO2, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
+  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', owner: '', users: MEMBERS, ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
+]
 /** Demo logins, readable by anyone in the built page. They choose which view opens and protect nothing. */
 const LOGINS: Record<string, string> = { docon: '12345', engineer: '12345' }
 export const signIn = (email: string, password: string) => USERS.find(u => u.email === email.trim().toLowerCase() && LOGINS[u.id] === password)?.id
-export const nameOf = (id: string) => USERS.find(u => u.id === id)?.name || ''
+export const nameOf = (id: string, p: Pick<Project, 'users'>) => p.users.find(u => u.id === id)?.name || ''
+/** Internal users to choose from, plus the person already chosen. */
+export const internal = (p: Pick<Project, 'users'>, chosen = '') => p.users.filter(u => u.role === 'Internal' || u.id === chosen)
+/** The project's disciplines, plus any that older records still use. */
+export const disciplineNames = (p: Project, used: { discipline: string }[]) => [...new Set([...p.disciplines.map(d => d.name), ...used.map(x => x.discipline).filter(Boolean)])]
+export const inDiscipline = (s: Pick<State, 'docs' | 'trns'>, name: string) => [...s.docs, ...s.trns].filter(x => x.discipline === name).length
+/** Renames a discipline and moves its documents and transmittals along. */
+export const renameDiscipline = (s: State, id: string, name: string): State => {
+  const old = s.project.disciplines.find(d => d.id === id)!.name, move = <T extends { discipline: string }>(x: T): T => x.discipline === old ? { ...x, discipline: name } : x
+  return { ...s, project: { ...s.project, disciplines: s.project.disciplines.map(d => d.id === id ? { ...d, name } : d) }, docs: s.docs.map(move), trns: s.trns.map(move), view: s.view.f.disc === old ? { ...s.view, f: { ...s.view.f, disc: name } } : s.view }
+}
 export const DOCON = ['doc.control@client.example', 'doc.control2@client.example']
 export const DISCIPLINES: Record<string, string> = {
   Process: 'PRS', Instrument: 'INC', 'Mechanical rotating': 'ROT', 'Mechanical static': 'STA', Mechanical: 'MEC', Electrical: 'ELE', Piping: 'PIP',
