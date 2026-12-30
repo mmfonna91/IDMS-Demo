@@ -38,7 +38,7 @@ export function Login() {
       </form> : <form {...login.form}>
         <h2>IDMS log in</h2>
         <p>Welcome to IDMS. Please sign in with your registered account to access your project documents.</p>
-        <label htmlFor="l-user">Email</label><input id="l-user" type="email" required autoComplete="off" name="email" onChange={() => setWrong(false)} /><label htmlFor="l-pass">Password</label><input id="l-pass" type="password" required autoComplete="off" name="password" onChange={() => setWrong(false)} />
+        <label htmlFor="l-user">Username or email</label><input id="l-user" type="text" required autoComplete="off" name="email" onChange={() => setWrong(false)} /><label htmlFor="l-pass">Password</label><input id="l-pass" type="password" required autoComplete="off" name="password" onChange={() => setWrong(false)} />
         {wrong && <p className="err" role="alert">The email or password is not correct.</p>}
         <button {...login.button}>Log in</button><button type="button" className="link" onClick={() => setForgot(true)}>Forgot password</button>
       </form>}
