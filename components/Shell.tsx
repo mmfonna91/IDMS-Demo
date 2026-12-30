@@ -30,11 +30,11 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
     <Where {...s} />
     {link('/home', 'dashboard', 'Dashboard')}
     {link('/documents', 'documents', 'Document status')}
-    {docon && <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
-    {docon && open && <div className="sub">
+    {<button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
+    {open && <div className="sub">
       {sub('/transmittals/in', 'Transmittal in', n(t => t.status === 'FYI'))}
       {sub('/transmittals/out', 'Transmittal out', n(t => t.status === 'Sent'))}
-      {sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
+      {docon && sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
     </div>}
     {docon && link('/settings', 'settings', 'Project settings')}
     <p>{s.project.code === '2625' ? 'Real document titles. Numbers, dates and responsible people are invented samples.' : 'Documents, dates and statuses are invented samples'}</p>
@@ -45,7 +45,7 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
 const useCount = () => { const { data } = useProjects(), user = useUser(); return Object.values(data.projects).reduce((n, s) => n + reminders(s, user).length, 0) }
 const Bell = () => { const { docon } = useUser(), n = useCount(); return <A to="/reminders" className="bell" title={`${docon ? 'All documents' : 'Your documents'} due soon or overdue, in all projects`}><Icon n="bell" /><span className="name">Reminders</span> <b>{n}</b></A> }
 
-const DOCON_ONLY = { '/transmittals': 'Transmittals', '/settings': 'Project settings' }
+const DOCON_ONLY = { '/transmittals/drafts': 'Drafts', '/transmittals/new': 'New transmittal', '/settings': 'Project settings' }
 const DoconOnly = ({ name }: { name: string }) => <><div className="head"><h1>{name}</h1></div><p>Only Document Control can open this page.</p><p><A to="/documents">Go to document status</A></p></>
 
 export function Shell({ children }: { children: ReactNode }) {
