@@ -40,7 +40,7 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
   const all: Col<Doc>[] = [
     { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
     { key: 'title', label: 'Document title', width: 290, get: d => d.title },
-    { key: 'state', label: 'Status', width: 140, get: state, cell: d => <Tag v={state(d)} />, options: STATES },
+    { key: 'state', label: 'Status', width: 140, get: state, options: STATES },
     { key: 'code', label: 'Code', width: 84, get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} />, options: codes.map(c => c.code) },
     { key: 'next', label: 'Target submit', width: 118, get: d => fmt(target(d, p)), sort: d => target(d, p) || '9999' },
     { key: 'dv', label: 'Reminder', width: 112, get: left, cell: d => <Late v={left(d)} />, sort: d => target(d, p) ? daysBetween(today(), target(d, p)) : 99999 },
