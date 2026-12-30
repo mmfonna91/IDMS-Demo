@@ -29,7 +29,6 @@ export function Projects() {
     <div className="project-sticky">
     <div className="head projects-heading"><h1>Choose a project</h1><span className="hint">Documents, dates and statuses are invented samples, except the GEPP Minahasa document titles</span></div>
     <div className="project-tools"><label className="project-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Search project (name, number, client, location)" aria-label="Search projects"/></label></div></div>
-    </div>
     <ul className="projects project-cards">{visibleRows.map(s => <li key={s.project.code}>
       <button className="project-select" onClick={() => { choose(s.project.code); go(next) }}>
         <span className="project-folder" aria-hidden><svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2h6.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 9h18"/></svg></span>
