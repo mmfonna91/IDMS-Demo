@@ -6,6 +6,7 @@ import { addDays, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLat
 import { Dates } from '@/app/documents/_components/Dates.tsx'
 import { A, useNav, useProjects, useStore, useUser } from '@/lib/store.tsx'
 import { download, workbook } from '@/lib/xlsx.ts'
+import { addDrafts, leadOf } from '@/lib/sample.ts'
 
 const days = (v: string) => v.startsWith('Delay') ? Number(v.slice(6)) : v ? 0 : -1
 const review = (r?: Revision) => r ? delay(r.due, r.responded) : ''
