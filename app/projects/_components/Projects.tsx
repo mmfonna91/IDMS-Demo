@@ -37,7 +37,14 @@ export function Projects() {
         {count(s).map(([l,n]) => <span key={l} className={`project-metric ${l==='Overdue'&&n?'over':''}`}><svg viewBox="0 0 24 24" aria-hidden="true">{l==='Documents' ? <><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></> : l==='Open consultant' ? <><path d="M16 20v-1.5a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4V20"/><circle cx="10" cy="7" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M20 20v-1.5a4 4 0 0 0-2.8-3.8"/></> : <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></>}</svg><span><strong>{n.toLocaleString()}</strong><small>{l}</small></span></span>)}
         <span className="project-arrow" aria-hidden>›</span>
       </button>
-      {user.docon && <button className="project-edit" onClick={()=>startEdit(s)}>Edit project</button>}
+      {user.docon && <details className="project-actions">
+        <summary aria-label="Project actions" title="Project actions"><span>⋮</span></summary>
+        <div className="project-actions-menu">
+          <button onClick={()=>startEdit(s)}><span aria-hidden>✎</span>Edit Project</button>
+          <button onClick={()=>{choose(s.project.code);go('/settings')}}><span aria-hidden>♧</span>Manage Users</button>
+          <button onClick={()=>{choose(s.project.code);go('/settings')}}><span aria-hidden>⚙</span>Settings</button>
+        </div>
+      </details>}
     </li>)}</ul>
     {!rows.length && <p className="project-empty">No projects match your search.</p>}
     {rows.length > pageSize && <nav className="project-pager" aria-label="Project pages"><span>Showing {(Math.min(page,pageCount)-1)*pageSize+1}–{Math.min(page,pageCount)*pageSize} of {rows.length} projects</span><div><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button><b>Page {Math.min(page,pageCount)} of {pageCount}</b><button disabled={page>=pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))}>Next</button></div></nav>}
