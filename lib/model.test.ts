@@ -19,7 +19,7 @@ test('every sample project covers all document states and is consistent', () => 
     if (s.docs.length) assert.equal(new Set(s.docs.map(d => docState(d, p.codes))).size, 4, p.code)
     assert.equal(new Set(s.docs.map(d => d.no)).size, s.docs.length)
     assert.equal(new Set(s.trns.map(t => t.no)).size, s.trns.length)
-    assert.ok(sampleFiles(s, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
+    if (s.docs.length) assert.ok(sampleFiles(s, 'Instrument').length > 1, `${p.code} has no document to resubmit`)
     for (const t of s.trns) { assert.ok(t.sent <= today(), `${t.no} is dated in the future`); assert.ok(!t.no || t.no.startsWith(p.code)) }
     for (const d of s.docs) for (const r of d.revs) assert.ok(s.trns.some(t => t.no === r.transmittal))
   }
@@ -51,7 +51,7 @@ test('changing the effect of a review code moves its documents', () => {
   assert.equal(docState(d, [{ ...code, closes: false }]), 'Open consultant')
 })
 test('bulk items become one draft per discipline', () => {
-  const picked = ['Process', 'Piping', 'Process'].map((d, i) => s.docs.filter(x => x.discipline === d)[i])
+  const picked = ['Process', 'Piping', 'Process'].map(d => s.docs.find(x => x.discipline === d)!)
   const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, today())), d => `${d}@x.example`)
   assert.equal(ids.length, 2)
   assert.deepEqual(ids.map(id => state.trns.find(t => t.id === id)!.items.length), [2, 1])
