@@ -29,14 +29,14 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
   return <nav aria-label="Main" onClick={e => { if ((e.target as Element).closest('a')) onPick() }}>
     <Where {...s} />
     {link('/home', 'dashboard', 'Dashboard')}
-    {link('/documents', 'documents', 'Document status')}
+    {link('/documents', 'documents', 'Deliverables')}
     {<button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
     {open && <div className="sub">
       {sub('/transmittals/in', 'Transmittal in', n(t => t.status === 'FYI'))}
       {sub('/transmittals/out', 'Transmittal out', n(t => t.status === 'Sent'))}
       {docon && sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
     </div>}
-    {docon && link('/settings', 'settings', 'Project settings')}
+    {docon && link('/settings', 'settings', 'Settings')}
     <p>{s.project.code === '2625' ? 'Real document titles. Numbers, dates and responsible people are invented samples.' : 'Documents, dates and statuses are invented samples'}</p>
   </nav>
 }
