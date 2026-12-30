@@ -72,11 +72,11 @@ const GROUPS = [['disc', 'Discipline'], ['state', 'Status'], ['pic', 'Responsibl
 export function Documents() {
   const { data, put } = useProjects()
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
-  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newNo, setNewNo] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines[0]?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState('engineer'), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState(''), [editing, setEditing] = useState(''), [editPicker, setEditPicker] = useState(false), [editTitle, setEditTitle] = useState(''), [editDisc, setEditDisc] = useState(''), [editPurpose, setEditPurpose] = useState<'IFA' | 'IFI'>('IFA'), [editPic, setEditPic] = useState(''), [editPlan, setEditPlan] = useState(''), [editError, setEditError] = useState('')
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newNo, setNewNo] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines[0]?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState('engineer'), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState(''), [editing, setEditing] = useState(''), [editNo, setEditNo] = useState(''), [editTitle, setEditTitle] = useState(''), [editDisc, setEditDisc] = useState(''), [editPurpose, setEditPurpose] = useState<'IFA' | 'IFI'>('IFA'), [editPic, setEditPic] = useState(''), [editPlan, setEditPlan] = useState(''), [editError, setEditError] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
   const startEdit = (d: Doc) => {
-    setEditing(d.no); setEditPicker(false); setEditTitle(d.title); setEditDisc(d.discipline); setEditPurpose((d.purpose || d.revs[0]?.purpose || 'IFA') as 'IFA' | 'IFI'); setEditPic(d.pic); setEditPlan(d.plan); setEditError('')
+    setEditing(d.no); setOpen(''); setEditNo(d.no); setEditTitle(d.title); setEditDisc(d.discipline); setEditPurpose((d.purpose || d.revs[0]?.purpose || 'IFA') as 'IFA' | 'IFI'); setEditPic(d.pic); setEditPlan(d.plan); setEditError('')
   }
   const cols = useMemo(() => columns(project, makers, !!docon, startEdit, (d, purpose) => set(s => ({ ...s, docs: s.docs.map(x => x.no === d.no ? { ...x, purpose } : x) }))).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon, docs])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
@@ -84,13 +84,14 @@ export function Documents() {
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
   const saveEdit = () => {
-    const title = editTitle.trim()
-    if (!title || !editDisc || !editPic) { setEditError('Enter a title, discipline and responsible person.'); return }
+    const title = editTitle.trim(), no = editNo.trim()
+    if (!no || !title || !editDisc || !editPurpose || !editPic) { setEditError('Enter a document number, title, discipline and purpose.'); return }
+    if (docs.some(d => d.no.toLowerCase() === no.toLowerCase() && d.no !== editing)) { setEditError('Document number ' + no + ' already exists.'); return }
     const original = docs.find(d => d.no === editing)
     if (!original) return
     if (original.revs.length && editPurpose !== (original.revs[0]?.purpose || original.purpose)) { setEditError('Purpose cannot be changed after the first submission.'); return }
-    set(s => ({ ...s, docs: s.docs.map(d => d.no === editing ? { ...d, title, discipline: editDisc, purpose: editPurpose, pic: editPic, plan: editPlan } : d) }))
-    setEditing(''); setEditError('')
+    set(s => ({ ...s, docs: s.docs.map(d => d.no === editing ? { ...d, no, title, discipline: editDisc, purpose: editPurpose, pic: editPic, plan: editPlan } : d) }))
+    setEditing(''); setEditNo(''); setEditError('')
   }
   const addDeliverable = () => {
     const title = newTitle.trim()
@@ -110,7 +111,7 @@ export function Documents() {
   const excel = () => { const shown = cols.filter(c => !view.hidden.includes(c.key)); download(`${project.code} document status ${today()}.xlsx`, workbook('Document status', [shown.map(c => c.label), ...arrange(cols, rows, view).map(d => shown.map(c => c.get(d)))])) }
   return <>
     <div className="head many"><h1>Document status</h1><div className="bar acts">
-      {docon && <><button onClick={() => setAdding(true)}>Add deliverable</button><button onClick={() => setEditPicker(true)}>Edit deliverable</button><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button></>}
+      {docon && <><button onClick={() => setAdding(true)}>Add deliverable</button><button disabled={!open || !doc} onClick={() => doc && startEdit(doc)}>Edit deliverable</button><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button></>}
       {canDownload && <button onClick={excel}>Excel download</button>}</div></div>
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
       const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, project)).length
@@ -140,14 +141,11 @@ export function Documents() {
       <div className="row"><label htmlFor="new-doc-plan">First plan</label><div><input id="new-doc-plan" type="date" value={newPlan} onChange={e => setNewPlan(e.target.value)} /></div></div>
       {newError && <p className="err" role="alert">{newError}</p>}
     </Dialog>
-    <Dialog title="Edit deliverable" open={editPicker} onClose={() => setEditPicker(false)} foot={<><button onClick={() => setEditPicker(false)}>Cancel</button><button className="main" disabled={!editing} onClick={() => { const d = docs.find(x => x.no === editing); if (d) startEdit(d) }}>Continue</button></>}>
-      <div className="row"><label htmlFor="edit-doc-select">Document no.</label><div><select id="edit-doc-select" value={editing} onChange={e => setEditing(e.target.value)}><option value="">Select a deliverable</option>{docs.map(d => <option key={d.no} value={d.no}>{d.no} — {d.title}</option>)}</select></div></div>
-    </Dialog>
-    <Dialog title="Edit deliverable" open={!!editing} onClose={() => { setEditing(''); setEditError('') }} foot={<><button onClick={() => setEditing('')}>Cancel</button><button className="main" onClick={saveEdit}>Save changes</button></>}>
-      <div className="row"><label>Document no.</label><div><b>{editing}</b><small className="hint">Document number cannot be edited.</small></div></div>
+    <Dialog title="Edit deliverable" open={!!editing} onClose={() => { setEditing(''); setEditNo(''); setEditError('') }} foot={<><button onClick={() => { setEditing(''); setEditNo(''); setEditError('') }}>Cancel</button><button className="main" onClick={saveEdit}>Save changes</button></>}>
+      <div className="row"><label htmlFor="edit-doc-no">Document no.</label><div><input id="edit-doc-no" value={editNo} onChange={e => setEditNo(e.target.value)} /></div></div>
       <div className="row"><label htmlFor="edit-doc-title">Document title</label><div><input id="edit-doc-title" value={editTitle} onChange={e => setEditTitle(e.target.value)} /></div></div>
       <div className="row"><label htmlFor="edit-doc-disc">Discipline</label><div><select id="edit-doc-disc" value={editDisc} onChange={e => setEditDisc(e.target.value)}>{project.disciplines.filter(d => d.active).map(d => <option key={d.id} value={d.name}>{d.name}</option>)}</select></div></div>
-      <div className="row"><label htmlFor="edit-doc-purpose">Purpose</label><div><select id="edit-doc-purpose" value={editPurpose} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditPurpose(e.target.value as 'IFA' | 'IFI')}><option value="IFA">IFA</option><option value="IFI">IFI</option></select></div></div>
+      <div className="row"><label htmlFor="edit-doc-purpose">Purpose</label><div><select id="edit-doc-purpose" value={editPurpose} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditPurpose(e.target.value as 'IFA' | 'IFI')}><option value="IFA">IFA</option><option value="IFI">IFI</option></select><small className="hint">Initial revision will be Rev 0.</small></div></div>
       <div className="row"><label htmlFor="edit-doc-pic">Responsible</label><div><select id="edit-doc-pic" value={editPic} onChange={e => setEditPic(e.target.value)}>{USERS.filter(u => !u.docon).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div></div>
       <div className="row"><label htmlFor="edit-doc-plan">First plan</label><div><input id="edit-doc-plan" type="date" value={editPlan} onChange={e => setEditPlan(e.target.value)} /></div></div>
       {editError && <p className="err" role="alert">{editError}</p>}
