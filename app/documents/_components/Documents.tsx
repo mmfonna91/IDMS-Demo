@@ -76,14 +76,14 @@ export function Documents() {
   const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines[0]?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState('engineer'), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState(''), [editing, setEditing] = useState(''), [editTitle, setEditTitle] = useState(''), [editDisc, setEditDisc] = useState(''), [editPurpose, setEditPurpose] = useState<'IFA' | 'IFI'>('IFA'), [editPic, setEditPic] = useState(''), [editPlan, setEditPlan] = useState(''), [editError, setEditError] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
+  const startEdit = (d: Doc) => {
+    setEditing(d.no); setEditTitle(d.title); setEditDisc(d.discipline); setEditPurpose((d.purpose || d.revs[0]?.purpose || 'IFA') as 'IFA' | 'IFI'); setEditPic(d.pic); setEditPlan(d.plan); setEditError('')
+  }
   const cols = useMemo(() => columns(project, makers, docon, startEdit, (d, purpose) => set(s => ({ ...s, docs: s.docs.map(x => x.no === d.no ? { ...x, purpose } : x) }))).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon, docs])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
   const base = useMemo(() => (view.when === 'due' ? reminders({ docs, project }, user) : docs).filter(d => (view.when !== 'late' || isLate(d, project)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, project, user, view.when, view.q])
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
-  const startEdit = (d: Doc) => {
-    setEditing(d.no); setEditTitle(d.title); setEditDisc(d.discipline); setEditPurpose((d.purpose || d.revs[0]?.purpose || 'IFA') as 'IFA' | 'IFI'); setEditPic(d.pic); setEditPlan(d.plan); setEditError('')
-  }
   const saveEdit = () => {
     const title = editTitle.trim()
     if (!title || !editDisc || !editPic) { setEditError('Enter a title, discipline and responsible person.'); return }
