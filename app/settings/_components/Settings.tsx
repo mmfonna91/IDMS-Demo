@@ -83,7 +83,7 @@ export function Settings() {
         <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={addDiscipline}>Add discipline</button></div></>}
       {section === 'Users' && <><div className="cardhead"><h2>User list</h2><button className="main" onClick={() => { setAdding(true); setUserPage(0); setErr('') }}>Add user</button></div>
         <div className="user-tools"><input aria-label="Search users" placeholder="Search name, company or email..." value={userSearch} onChange={e => { setUserSearch(e.target.value); setUserPage(0) }} /><select aria-label="Filter by role" value={userRoleFilter} onChange={e => { setUserRoleFilter(e.target.value); setUserPage(0) }}><option>All</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></div>
-        <div className="scroll user-table-scroll"><table className="project-users"><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Role</th><th>Usage</th><th>Action</th></tr></thead><tbody>
+        <div className="user-table-panel"><div className="scroll user-table-scroll"><table className="project-users"><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Role</th><th>Usage</th><th>Action</th></tr></thead><tbody>
           {project.users.filter(u => (userRoleFilter === 'All' || u.role === userRoleFilter) && [u.name,u.company || '',u.email].some(v => v.toLowerCase().includes(userSearch.trim().toLowerCase()))).slice(userPage * userPageSize, (userPage + 1) * userPageSize).map(u => {
             const n = docs.filter(d => d.pic === u.id || d.pic === u.email).length;
             const k = project.disciplines.filter(d => [u.id, u.email].includes(d.pic) || [u.id, u.email].includes(d.reviewer)).length;
@@ -97,7 +97,7 @@ export function Settings() {
             </tr>
           })}
           {!project.users.filter(u => (userRoleFilter === 'All' || u.role === userRoleFilter) && [u.name,u.company || '',u.email].some(v => v.toLowerCase().includes(userSearch.trim().toLowerCase()))).length && <tr><td className="none" colSpan={6}>No users match your search.</td></tr>}
-        </tbody></table></div>
+        </tbody></table></div></div>
         {(() => { const count = project.users.filter(u => (userRoleFilter === 'All' || u.role === userRoleFilter) && [u.name,u.company || '',u.email].some(v => v.toLowerCase().includes(userSearch.trim().toLowerCase()))).length, pages = Math.max(1, Math.ceil(count / userPageSize)); return <div className="pager"><span>{count} users{pages > 1 ? `, page ${Math.min(userPage + 1, pages)} of ${pages}` : ''}</span>
           <label>Rows per page <select value={userPageSize} onChange={e => { setUserPage(0); setUserPageSize(Number(e.target.value)) }}>{[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
           {pages > 1 && <span className="pages"><button disabled={userPage === 0} onClick={() => setUserPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {Math.min(userPage + 1, pages)} of {pages}</span><button disabled={userPage >= pages - 1} onClick={() => setUserPage(p => Math.min(pages - 1, p + 1))}>Next</button></span>}
