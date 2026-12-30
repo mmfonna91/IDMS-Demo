@@ -484,3 +484,11 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-list-title{margin:0 0 12px;padding:0 2px;color:#173b69;font-size:.95rem;font-weight:700}
 .project-list-frame .projects.project-cards{margin-top:0}
 .project-list-frame .project-pager{margin-top:12px}
+
+
+/* Keep the open project menu above every neighbouring card and its three-dot trigger. */
+.projects.project-cards>li{z-index:0}
+.projects.project-cards>li:has(.project-actions[open]){z-index:60}
+.project-actions{z-index:auto}
+.project-actions[open]>summary{position:relative;z-index:1}
+.project-actions[open] .project-actions-menu{z-index:2}
