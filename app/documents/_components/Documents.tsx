@@ -1,11 +1,9 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { arrange, DataTable, type Col } from '@/components/DataTable.tsx'
-import { CodeTag, Dialog, DropFiles, Late, Menu, Rejected, Tag } from '@/components/bits.tsx'
-import { addDays, addDrafts, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLate, nameOf, nextItem, PURPOSES, readFileName, reminders, target, today, VIEW, type Doc, type DocState, type Item, type Project, type Revision, type View, USERS } from '@/lib/model.ts'
+import { CodeTag, Dialog, Late, Menu, Tag } from '@/components/bits.tsx'
+import { addDays, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLate, nameOf, nextItem, PURPOSES, reminders, target, today, VIEW, type Doc, type DocState, type Project, type Revision, type View, USERS } from '@/lib/model.ts'
 import { Dates } from '@/app/documents/_components/Dates.tsx'
-import { ImportList } from '@/app/documents/_components/Import.tsx'
-import { leadOf, sampleFiles } from '@/lib/sample.ts'
 import { A, useNav, useProjects, useStore, useUser } from '@/lib/store.tsx'
 import { download, workbook } from '@/lib/xlsx.ts'
 
@@ -68,27 +66,10 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
 const STATES: DocState[] = ['Open consultant', 'Open client', 'Ready for final', 'Not submitted']
 const GROUPS = [['disc', 'Discipline'], ['state', 'Position'], ['pic', 'Responsible'], ['code', 'Review code'], ['purpose', 'Status']]
 
-/** Sorts many files into one draft per discipline. */
-function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { docs, project, set } = useStore(), { go } = useNav(), [items, setItems] = useState<Item[]>([]), [bad, setBad] = useState<string[]>([])
-  const add = (names: string[]) => {
-    const list = [...items], wrong: string[] = []
-    for (const n of names) { const r = readFileName(n, docs, '', list.map(i => i.docNo)); if ('error' in r) wrong.push(`${n}: ${r.error}.`); else list.push({ ...r.item, due: addDays(today(), project.reviewDays), remark: '' }) }
-    setItems(list); setBad(wrong)
-  }
-  const by = (i: Item) => docs.find(d => d.no === i.docNo)!.discipline, pos = [...new Set(items.map(by))], close = () => { setItems([]); setBad([]); onClose() }
-  return <Dialog title="Bulk submission" open={open} onClose={close} foot={<button className="main" disabled={!items.length} onClick={() => { set(s => addDrafts(s, items, leadOf).state); close(); go('/transmittals/drafts') }}>{pos.length > 1 ? `Create ${pos.length} drafts` : 'Create draft'}</button>}>
-    <p>Add files for any discipline. They are sorted into one draft transmittal per discipline, which you check before sending.</p>
-    <DropFiles add={f => add(f.map(x => x.name))}><button onClick={() => add(sampleFiles({ docs, project }, ''))}>Try sample files</button></DropFiles>
-    <Rejected list={bad} />
-    {pos.map(p => <div key={p}><h3>{p}</h3><ul className="files">{items.filter(i => by(i) === p).map(i => <li key={i.docNo}><b>{i.file}</b><span>{i.title}</span><button aria-label={`Remove ${i.docNo}`} onClick={() => setItems(items.filter(x => x !== i))}>Remove</button></li>)}</ul></div>)}
-  </Dialog>
-}
-
 export function Documents() {
   const { data, put } = useProjects()
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
-  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [bulk, setBulk] = useState(false), [name, setName] = useState(''), [list, setList] = useState(false), [note, setNote] = useState('')
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
   const cols = useMemo(() => columns(project, makers).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon])
@@ -106,10 +87,8 @@ export function Documents() {
   return <>
     <div className="head many"><h1>Document status</h1><div className="bar acts">
       {docon && <><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button>
-      <button onClick={() => setBulk(true)}>Bulk submission</button></>}
-      {docon && <button onClick={() => setList(true)}>Import list</button>}
+      </>}
       {canDownload && <button onClick={excel}>Excel download</button>}</div></div>
-    {note && <p className="note" role="status">{note} <button className="link" onClick={() => setNote('')}>Dismiss</button></p>}
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
       const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, project)).length
       return <button key={s} aria-pressed={view.state === s} onClick={() => edit({ state: view.state === s ? '' : s })}><strong>{n.length}</strong><span>{s}</span>{view.when !== 'late' && late > 0 && <small>{late} overdue</small>}</button>
@@ -130,7 +109,5 @@ export function Documents() {
       checks={!docon ? undefined : { why: 'Still with the client', allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
     {docon && <p className="hint small">Documents still with the client cannot be selected for a new transmittal.</p>}
     <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
-    {docon && <ImportList open={list} onClose={() => setList(false)} onDone={setNote} />}
-    {docon && <Bulk open={bulk} onClose={() => setBulk(false)} />}
   </>
 }
