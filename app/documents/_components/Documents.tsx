@@ -111,7 +111,7 @@ export function Documents() {
   const excel = () => { const shown = cols.filter(c => !view.hidden.includes(c.key)); download(`${project.code} document status ${today()}.xlsx`, workbook('Document status', [shown.map(c => c.label), ...arrange(cols, rows, view).map(d => shown.map(c => c.get(d)))])) }
   return <>
     <div className="head many"><h1>Document status</h1><div className="bar acts">
-      {docon && <><button onClick={() => setAdding(true)}>Add deliverable</button><button disabled={!open || !doc} onClick={() => doc && startEdit(doc)}>Edit deliverable</button><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button></>}
+      {docon && <><button onClick={() => setAdding(true)}>Add deliverable</button><button disabled={sel.length !== 1} onClick={() => { const selectedDoc = docs.find(d => d.no === sel[0]); if (selectedDoc) startEdit(selectedDoc) }}>Edit deliverable</button><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button></>}
       {canDownload && <button onClick={excel}>Excel download</button>}</div></div>
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
       const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, project)).length
