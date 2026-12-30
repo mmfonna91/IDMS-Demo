@@ -168,7 +168,7 @@ export const nextNumber = (project: Project, trns: Transmittal[], discipline: st
 
 /** How the document table is shown. */
 export interface View { q: string; state: DocState | ''; when: '' | 'late' | 'due'; f: Record<string, string>; sort?: { key: string; desc?: boolean }; group: string; hidden: string[]; size: number }
-export const VIEW: View = { q: '', state: '', when: '', f: {}, group: '', hidden: ['plan', 'ds', 'vr', 'vno', 'file', 'rf'], size: 20 }
+export const VIEW: View = { q: '', state: '', when: '', f: {}, group: '', hidden: ['dv', 'by', 'plan', 'sent', 'ds', 'due', 'dr', 'com', 'vr', 'vno', 'file', 'rf'], size: 20 }
 
 /** Everything that belongs to one project. */
 export interface State { project: Project; docs: Doc[]; trns: Transmittal[]; view: View; views: { name: string; view: View }[] }
