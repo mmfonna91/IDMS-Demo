@@ -177,7 +177,7 @@ export const draft = (p: Project, discipline: string, more: Partial<Transmittal>
 })
 export const subjectFor = (p: Project, d: string) => `${p.code} | ${d} documents`
 /** The next revision to submit for a document, without its file. */
-export const nextItem = (d: Doc, p: Project, due: string): Item => { const purpose = d.purpose || d.revs[0]?.purpose || 'IFA'; const sequence = p.revisionSequences?.[purpose] || ['0', '1', '2', '3']; return { file: '', docNo: d.no, title: d.title, rev: sequence[Math.min(d.revs.length, sequence.length - 1)] || '0', purpose, due, remark: '' } }
+export const nextItem = (d: Doc, p: Project, due: string): Item => { const purpose = d.purpose || d.revs[0]?.purpose || 'IFA'; const configured = p.revisionSequences?.[purpose] || ['0', '1', '2', '3']; const sequence = configured[0] === '0' ? configured : ['0', ...configured.filter((v, i) => i > 0)]; return { file: '', docNo: d.no, title: d.title, rev: sequence[Math.min(d.revs.length, sequence.length - 1)] || String(d.revs.length), purpose, due, remark: '' } }
 
 /** Puts items into one new draft per discipline, because a transmittal belongs to one discipline. */
 export function addDrafts(s: State, items: Item[], to: (discipline: string) => string): { state: State; ids: string[] } {
