@@ -22,7 +22,7 @@ const Person = ({ label, value, project, change }: { label: string; value: strin
 
 export function Settings() {
   const { project, docs, trns, set } = useStore(), user = useUser(), top = useRef<HTMLDivElement>(null)
-  const [section, setSection] = useState<Section>('General'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(10), [disciplinePage, setDisciplinePage] = useState(0), [disciplinePageSize, setDisciplinePageSize] = useState(10), [userSearch, setUserSearch] = useState(''), [userRoleFilter, setUserRoleFilter] = useState('All')
+  const [section, setSection] = useState<Section>('General'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(10), [disciplinePage, setDisciplinePage] = useState(0), [disciplinePageSize, setDisciplinePageSize] = useState(10), [workflowPage, setWorkflowPage] = useState(0), [workflowPageSize, setWorkflowPageSize] = useState(10), [userSearch, setUserSearch] = useState(''), [userRoleFilter, setUserRoleFilter] = useState('All')
   const [code, setCode] = useState(''), [label, setLabel] = useState(''), [company, setCompany] = useState(''), [email, setEmail] = useState(''), [role, setRole] = useState<Role>('Internal'), [adding, setAdding] = useState(false), [err, setErr] = useState('')
   const edit = (p: Partial<Project>) => set(s => ({ ...s, project: { ...s.project, ...p } }))
   if (!user.docon) return <div className="settings"><h1>Project settings</h1><p>Only an administrator can change project settings.</p></div>
@@ -84,7 +84,7 @@ export function Settings() {
           {!project.disciplines.length && <p className="none">No disciplines have been added.</p>}
         </div></div>
         <div className="pager"><span>{project.disciplines.length} disciplines{Math.ceil(project.disciplines.length / disciplinePageSize) > 1 ? `, page ${Math.min(disciplinePage + 1, Math.ceil(project.disciplines.length / disciplinePageSize))} of ${Math.ceil(project.disciplines.length / disciplinePageSize)}` : ''}</span>
-          <label>Rows per page <select value={disciplinePageSize} onChange={e => { setDisciplinePage(0); setDisciplinePageSize(Number(e.target.value)) }}>{[5, 10, 20, 50].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label>Rows per page <select value={disciplinePageSize} onChange={e => { setDisciplinePage(0); setDisciplinePageSize(Number(e.target.value)) }}>{[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
           {Math.ceil(project.disciplines.length / disciplinePageSize) > 1 && <span className="pages"><button disabled={disciplinePage === 0} onClick={() => setDisciplinePage(p => Math.max(0, p - 1))}>Previous</button><span>Page {disciplinePage + 1} of {Math.ceil(project.disciplines.length / disciplinePageSize)}</span><button disabled={disciplinePage >= Math.ceil(project.disciplines.length / disciplinePageSize) - 1} onClick={() => setDisciplinePage(p => Math.min(Math.ceil(project.disciplines.length / disciplinePageSize) - 1, p + 1))}>Next</button></span>}
         </div>
         <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={() => { addDiscipline(); setDisciplinePage(Math.floor(project.disciplines.length / disciplinePageSize)) }}>Add discipline</button></div></>}
@@ -111,14 +111,21 @@ export function Settings() {
         </div> })()}</>}
       {section === 'Revision' && <><h2>Revision sequence</h2><p>The revisions each document purpose goes through, separated by commas. Every new deliverable starts at Rev 0. Duplicate values are allowed.</p>
         <div className="entry">{(['IFA', 'IFI', 'IFC'] as Purpose[]).map(purpose => <Checked key={purpose} label={purpose} placeholder="0, 1, 2, 3" value={(project.revisionSequences?.[purpose] || ['0', '1', '2', '3']).join(', ')} save={t => { const v = t.split(',').map(x => x.trim()).filter(Boolean); edit({ revisionSequences: { ...project.revisionSequences, [purpose]: v[0] === '0' ? v : ['0', ...v] } }) }} />)}</div></>}
-      {section === 'Workflow' && <><h2>Review codes</h2><p>The codes the client can give. A code that documents already use cannot be removed.</p>
-        {project.codes.map(c => { const n = docs.filter(d => d.revs.some(r => r.code === c.code)).length; return <div key={c.code} className="entry">
-          <div className="srow"><span>Code</span><div className="codeline"><b>{c.code}</b><button className="link" aria-label={`Remove ${c.code}`} disabled={n > 0} onClick={() => edit({ codes: project.codes.filter(x => x.code !== c.code) })}>Remove</button></div></div>
-          <Text label="Meaning" value={c.label} change={label => one(c, { label })} />
-          <Row label="Effect"><select value={c.closes ? 'y' : 'n'} onChange={e => one(c, { closes: e.target.value === 'y' })}><option value="y">Closes the review</option><option value="n">Returns to consultant</option></select></Row>
-          <div className="srow"><span>In use</span><div className="plain">{n} {n === 1 ? 'document' : 'documents'}</div></div>
-        </div> })}
-        <div className="entry bar addcode"><input aria-label="New code" placeholder="Code" maxLength={4} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Meaning of the new code" placeholder="Meaning" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={addCode}>Add code</button></div></>}
+      {section === 'Workflow' && <><div className="cardhead"><div><h2>Review codes</h2><p>The codes the client can give. A code that documents already use cannot be removed.</p></div></div>
+        <div className="workflow-table-panel"><div className="workflow-table-scroll">
+          {project.codes.slice(workflowPage * workflowPageSize, (workflowPage + 1) * workflowPageSize).map(c => { const n = docs.filter(d => d.revs.some(r => r.code === c.code)).length; return <div key={c.code} className="entry workflow-entry">
+            <div className="srow"><span>Code</span><div className="codeline"><b>{c.code}</b><button className="link" aria-label={`Remove ${c.code}`} disabled={n > 0} onClick={() => edit({ codes: project.codes.filter(x => x.code !== c.code) })}>Remove</button></div></div>
+            <Text label="Meaning" value={c.label} change={label => one(c, { label })} />
+            <Row label="Effect"><select value={c.closes ? 'y' : 'n'} onChange={e => one(c, { closes: e.target.value === 'y' })}><option value="y">Closes the review</option><option value="n">Returns to consultant</option></select></Row>
+            <div className="srow"><span>In use</span><div className="plain">{n} {n === 1 ? 'document' : 'documents'}</div></div>
+          </div> })}
+          {!project.codes.length && <p className="none">No review codes have been added.</p>}
+        </div></div>
+        <div className="pager"><span>{project.codes.length} review codes{Math.ceil(project.codes.length / workflowPageSize) > 1 ? `, page ${Math.min(workflowPage + 1, Math.ceil(project.codes.length / workflowPageSize))} of ${Math.ceil(project.codes.length / workflowPageSize)}` : ''}</span>
+          <label>Rows per page <select value={workflowPageSize} onChange={e => { setWorkflowPage(0); setWorkflowPageSize(Number(e.target.value)) }}>{[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+          {Math.ceil(project.codes.length / workflowPageSize) > 1 && <span className="pages"><button disabled={workflowPage === 0} onClick={() => setWorkflowPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {workflowPage + 1} of {Math.ceil(project.codes.length / workflowPageSize)}</span><button disabled={workflowPage >= Math.ceil(project.codes.length / workflowPageSize) - 1} onClick={() => setWorkflowPage(p => Math.min(Math.ceil(project.codes.length / workflowPageSize) - 1, p + 1))}>Next</button></span>}
+        </div>
+        <div className="entry bar addcode"><input aria-label="New code" placeholder="Code" maxLength={4} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Meaning of the new code" placeholder="Meaning" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={() => { addCode(); setWorkflowPage(Math.floor(project.codes.length / workflowPageSize)) }}>Add code</button></div></>}
       {section === 'Notifications' && <><h2>Dates and reminders</h2><p>Select a number to change it, from 1 to 90 days.</p>
         <div className="entry">{num('reviewDays', 'Client review', 'days after sending. New transmittals use this for their due date.')}{num('resubmitDays', 'Resubmission', 'days after the last received date.')}{num('remindDays', 'Reminder', 'days before a target date.')}</div></>}
       {err && !adding && <p className="err" role="alert">{err}</p>}
