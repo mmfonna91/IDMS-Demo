@@ -443,3 +443,12 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .projects.project-cards{margin-top:0}
 .project-pager{margin-top:8px}
 @media(max-width:1050px){.project-search{width:min(100%,340px);height:40px;min-height:40px}.project-search input{height:38px;min-height:38px}}
+
+/* Smaller three-dot control and compact project action menu. */
+.project-actions{right:10px}
+.project-actions>summary{width:30px;height:30px;border-radius:7px}
+.project-actions>summary span{font-size:1.3rem;transform:translateY(-1px)}
+.project-actions-menu{width:142px;padding:4px;border-radius:8px;box-shadow:0 6px 18px rgba(18,45,75,.14)}
+.project-actions-menu button{min-height:30px;padding:4px 7px;gap:8px;font-size:.76rem;border-radius:5px}
+.project-actions-menu button>span{width:15px;font-size:.9rem}
+@media(max-width:1050px){.project-actions>summary{width:28px;height:28px}}
