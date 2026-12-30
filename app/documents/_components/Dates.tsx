@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { Late } from '@/components/bits.tsx'
-import { addDays, docState, dueText, fmt, nameOf, target, today, USERS, type Doc, type Revision } from '@/lib/model.ts'
+import { addDays, docState, dueText, fmt, internal, nameOf, target, today, type Doc, type Revision } from '@/lib/model.ts'
 import { useStore, useUser } from '@/lib/store.tsx'
 
 /** The dates of one document that drive its reminder. Which ones can be entered depends on where the document is. */
@@ -31,7 +31,7 @@ export function Dates({ doc }: { doc: Doc }) {
         <label className="long">Client comment<input id="d-comment" value={comment} onChange={e => on(setComment)(e.target.value)} /></label></>}
       <button className="main" onClick={save}>Save dates</button>
     </div>
-    <p className="who-does">{docon ? <label>Responsible, gets the reminder <select id="d-pic" value={doc.pic} onChange={e => assign(e.target.value)}><option value="">Not assigned</option>{USERS.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label> : <>Responsible: <b>{nameOf(doc.pic) || 'Not assigned'}</b></>}</p>
+    <p className="who-does">{docon ? <label>Responsible, gets the reminder <select id="d-pic" value={doc.pic} onChange={e => assign(e.target.value)}><option value="">Not assigned</option>{internal(project, doc.pic).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label> : <>Responsible: <b>{nameOf(doc.pic, project) || 'Not assigned'}</b></>}</p>
     {back && <p className="hint">{own && own !== auto ? <>Set by hand. <button className="link" onClick={() => on(setOwn)('')}>Use {project.resubmitDays} days after receipt</button></> : `${project.resubmitDays} days after the last received date, from Project settings. Change the date to set it by hand.`}</p>}
     {err && <p className="err" role="alert">{err}</p>}{saved && <p role="status">Dates saved.</p>}
   </section>

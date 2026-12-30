@@ -1,6 +1,6 @@
-# IDMS web (tampilan)
+# EDMS web (tampilan)
 
-Tampilan IDMS untuk MiCE sebagai konsultan, dengan client sebagai pemeriksa dokumen. Dibuat dalam Next.js, React, dan TypeScript, dengan data contoh. Belum ada server: tidak ada login, penyimpanan, atau pengiriman yang sebenarnya, dan isi file tidak diunggah. Unduh Excel berfungsi penuh. Data kembali ke awal saat halaman dimuat ulang.
+Tampilan EDMS untuk MiCE sebagai konsultan, dengan client sebagai pemeriksa dokumen. Dibuat dalam Next.js, React, dan TypeScript, dengan data contoh. Belum ada server: tidak ada login, penyimpanan, atau pengiriman yang sebenarnya, dan isi file tidak diunggah. Unduh Excel berfungsi penuh. Data kembali ke awal saat halaman dimuat ulang.
 
 ## Menjalankan
 Perlu Node.js 22.18 atau lebih baru.
@@ -34,6 +34,9 @@ Perlu Node.js 22.18 atau lebih baru.
 - Change password belum dirancang.
 
 ## Website demo
-Setiap push ke branch utama menjalankan `.github/workflows/pages.yml`: pemeriksaan tipe, test, lalu `npm run preview`, dan hasilnya diterbitkan ke GitHub Pages. Di Settings > Pages, Source harus "GitHub Actions".
+- `development`: tempat semua perubahan. Setiap push menjalankan pemeriksaan tipe, test, dan `npm run preview`, tetapi tidak menerbitkan website.
+- `production`: isi website demo. Setiap push menjalankan pemeriksaan yang sama, lalu menerbitkannya ke GitHub Pages. Isi branch ini hanya lewat penggabungan dari `development`.
+
+Alurnya ada di `.github/workflows/pages.yml`. Di Settings > Pages, Source harus "GitHub Actions", dan di Settings > Environments > github-pages, branch `production` harus diizinkan.
 
 Repositori dan websitenya publik. Jangan masukkan dokumen, nama, atau email asli.

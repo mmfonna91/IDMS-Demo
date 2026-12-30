@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, addDrafts, delay, docState, dueText, reminders, target, PROJECTS, USERS, nextItem, readFileName, sendDraft, signIn, today } from './model.ts'
+import { addDays, addDrafts, inDiscipline, renameDiscipline, delay, docState, dueText, reminders, target, PROJECTS, USERS, nextItem, readFileName, sendDraft, signIn, today } from './model.ts'
 import { applyList, checkList, readDate, readList, sampleList, template } from './import.ts'
 import { workbook } from './xlsx.ts'
 import { sampleFiles, sampleState } from './sample.ts'
@@ -32,7 +32,7 @@ test('the GEPP list is complete and only MiCE documents have sample dates and pe
   assert.ok(docs.every(d => !d.pic === !!d.by && !d.plan === !!d.by && !d.revs.length && docState(d, project.codes) === 'Not submitted'))
   const due = reminders({ docs, project }, USERS[0]).length
   assert.ok(due > 10 && due < 60, `${due} reminders`)
-  const r = checkList([{ row: 1, cells: ['Document no.', 'Title', 'Discipline', 'First plan', 'PIC'] }, { row: 2, cells: [docs[0].no, docs[0].title, docs[0].discipline, '2027-01-15', 'engineer'] }], docs)
+  const r = checkList([{ row: 1, cells: ['Document no.', 'Title', 'Discipline', 'First plan', 'PIC'] }, { row: 2, cells: [docs[0].no, docs[0].title, docs[0].discipline, '2027-01-15', 'engineer'] }], docs, project)
   assert.ok('rows' in r && r.rows[0].result === 'Update')
 })
 test('file names are checked against the format and the document list', () => {
@@ -63,9 +63,20 @@ test('changing the effect of a review code moves its documents', () => {
 })
 test('bulk items become one draft per discipline', () => {
   const picked = ['Process', 'Instrument', 'Process'].map(d => s.docs.find(x => x.discipline === d)!)
-  const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, today())), d => `${d}@x.example`)
+  const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, s.project, today())), d => `${d}@x.example`)
   assert.equal(ids.length, 2)
   assert.deepEqual(ids.map(id => state.trns.find(t => t.id === id)!.items.length), [2, 1])
+})
+test('new deliverables start at Rev 0 and follow the configured purpose sequence', () => {
+  const p = { ...PROJECTS[0], revisionSequences: { IFA: ['0', '1', '2', '3'], IFI: ['0', '2', '2', '3'], IFC: ['0', 'A', 'B', 'C', 'D'] } }
+  const fresh = { no: 'NEW-001', ownNo: '', title: 'New deliverable', discipline: 'Process', pic: 'engineer', plan: '', purpose: 'IFI' as const, revs: [] }
+  assert.equal(nextItem(fresh, p, today()).rev, '0')
+  const afterFirst = { ...fresh, revs: [{ transmittal: 'T1', prevDue: '', sent: today(), rev: '0', purpose: 'IFI' as const, due: today(), file: '' }] }
+  assert.equal(nextItem(afterFirst, p, today()).rev, '2')
+  const afterSecond = { ...afterFirst, revs: [{ ...afterFirst.revs[0], rev: '2' }, afterFirst.revs[0]] }
+  assert.equal(nextItem(afterSecond, p, today()).rev, '2')
+  const letters = { ...fresh, purpose: 'IFC' as const }
+  assert.equal(nextItem(letters, p, today()).rev, '0')
 })
 test('bulk sample files are valid except the last', () => {
   for (const p of PROJECTS) { const { docs } = sampleState(p); assert.deepEqual(sampleFiles({ docs, project: p }, '').map(f => 'item' in readFileName(f, docs, '', [])).filter(x => !x).length, 1) }
@@ -90,19 +101,19 @@ test('list dates are read day first, from text or from Excel', () => {
   for (const x of ['', '31/02/2026', '01/15/2026', 'soon', '15-Xyz-2026', '12']) assert.equal(readDate(x), '', x)
 })
 test('an imported list adds, updates and refuses rows', async () => {
-  const r = checkList(await readList('a.xlsx', sampleList(s.project, s.docs)), s.docs)
+  const r = checkList(await readList('a.xlsx', sampleList(s.project, s.docs)), s.docs, s.project)
   assert.ok('rows' in r)
   assert.deepEqual(r.rows.map(x => x.result), ['New', 'New', 'New', 'New', 'Update', 'Error', 'Error'])
   const out = applyList(s, r.rows)
   assert.equal(out.docs.length, s.docs.length + 4)
   assert.equal(out.docs.find(d => d.no === r.rows[4].no)!.plan, addDays(today(), 5))
-  const again = checkList(await readList('a.xlsx', sampleList(s.project, s.docs)), out.docs)
+  const again = checkList(await readList('a.xlsx', sampleList(s.project, s.docs)), out.docs, s.project)
   assert.ok('rows' in again && again.rows.slice(0, 5).every(x => x.result === 'No change'))
-  const empty = checkList(await readList('t.xlsx', template()), s.docs)
+  const empty = checkList(await readList('t.xlsx', template()), s.docs, s.project)
   assert.match('error' in empty ? empty.error : '', /no documents/)
-  const csv = checkList(await readList('a.csv', new TextEncoder().encode('\ufeffDocument no.;Document title;Discipline;First submission plan;PIC\r\nab-1;"Pump; ""A"" type";piping;15/01/2027;CIVIL@mice.example\r\n')), s.docs)
-  assert.deepEqual('rows' in csv && [csv.rows[0].no, csv.rows[0].title, csv.rows[0].discipline, csv.rows[0].plan], ['AB-1', 'Pump; "A" type', 'Piping', '2027-01-15'])
-  const wrong = checkList([{ row: 1, cells: ['Document no.', 'Title'] }], s.docs)
+  const csv = checkList(await readList('a.csv', new TextEncoder().encode('\ufeffDocument no.;Document title;Discipline;First submission plan;PIC\r\nab-1;"Pump; ""A"" type";instrument;15/01/2027;CIVIL@mice.example\r\n')), s.docs, s.project)
+  assert.deepEqual('rows' in csv && [csv.rows[0].no, csv.rows[0].title, csv.rows[0].discipline, csv.rows[0].plan], ['AB-1', 'Pump; "A" type', 'Instrument', '2027-01-15'])
+  const wrong = checkList([{ row: 1, cells: ['Document no.', 'Title'] }], s.docs, s.project)
   assert.match('error' in wrong ? wrong.error : '', /Discipline, First submission plan, Responsible/)
 })
 test('people see their own reminders and Document Control sees all of them', () => {
@@ -120,4 +131,13 @@ test('only the two demo logins open the app', () => {
   assert.equal(signIn(USERS[1].email, '12345'), 'engineer')
   assert.equal(signIn(USERS[1].email, '1234'), undefined)
   assert.equal(signIn(USERS[2].email, ''), undefined)
+})
+
+test('a renamed discipline keeps its documents, and the import reads the project lists', () => {
+  const p = PROJECTS[1], s = sampleState(p), d = p.disciplines[0], n = inDiscipline(s, d.name), r = renameDiscipline(s, d.id, 'Process design')
+  assert.ok(n > 0); assert.equal(inDiscipline(r, d.name), 0); assert.equal(inDiscipline(r, 'Process design'), n)
+  const project = { ...r.project, users: [...p.users, { id: 'u1', name: 'Engineer', email: 'new@mice.example', role: 'Internal' as const }] }
+  const c = checkList([{ row: 1, cells: ['Document no.', 'Title', 'Discipline', 'First plan', 'PIC'] }, { row: 2, cells: ['N-1', 'New', 'process design', '2027-01-15', 'NEW@mice.example'] }, { row: 3, cells: ['N-2', 'New', 'Process', '2027-01-15', 'doc.control@client.example'] }], r.docs, project)
+  assert.ok('rows' in c); assert.deepEqual(c.rows.map(x => x.result), ['New', 'Error'])
+  assert.equal(applyList({ ...r, project }, c.rows).docs.at(-1)!.pic, 'u1')
 })

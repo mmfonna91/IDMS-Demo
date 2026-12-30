@@ -2,13 +2,13 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { DataTable, type Col } from '@/components/DataTable.tsx'
 import { CodeTag, Dialog, DropFiles, Editor, Rejected, Tag } from '@/components/bits.tsx'
-import { DOCON, draft, fmt, ME, readFileName, sendDraft, subjectFor, target, today, type Doc, type Project, type Item, type Transmittal } from '@/lib/model.ts'
-import { CONTACTS, PO_LIST, sampleFiles } from '@/lib/sample.ts'
+import { nameOf, DOCON, draft, fmt, ME, readFileName, sendDraft, subjectFor, target, today, type Doc, type Project, type Item, type Transmittal } from '@/lib/model.ts'
+import { CONTACTS, sampleFiles } from '@/lib/sample.ts'
 import { A, useNav, useStore } from '@/lib/store.tsx'
 
 const Row = ({ label, id, children }: { label: string; id?: string; children: ReactNode }) => <div className="row"><label htmlFor={id}>{label}</label><div>{children}</div></div>
 
-const PO_COLS: Col<typeof PO_LIST[number]>[] = [
+const PO_COLS: Col<{ discipline: string; consultant: string; pics: string[] }>[] = [
   { key: 'd', label: 'Discipline', get: p => p.discipline, cell: p => <b>{p.discipline}</b> }, { key: 'v', label: 'Consultant', get: p => p.consultant }, { key: 'p', label: 'PIC', get: p => p.pics.join(', ') },
 ]
 const PEOPLE: Col<typeof CONTACTS[number]>[] = [
@@ -43,7 +43,7 @@ function Header({ t, edit, errors }: { t: Transmittal; edit: (p: Partial<Transmi
     </div>
     <Dialog title="Choose discipline" open={pick === 'po'} onClose={() => setPick('')}>
       {t.items.length > 0 && <p>Choosing another discipline removes the documents already added to this draft.</p>}
-      <DataTable id="po" cols={PO_COLS} rows={PO_LIST} rowKey={p => p.discipline} selected={t.discipline} onSelect={p => { edit({ discipline: p.discipline, subject: !t.subject || t.subject === subjectFor(project, t.discipline) ? subjectFor(project, p.discipline) : t.subject, items: p.discipline === t.discipline ? t.items : [] }); setPick('') }} />
+      <DataTable id="po" cols={PO_COLS} rows={project.disciplines.filter(d => d.active).map(d => ({ discipline: d.name, consultant: 'MiCE Enjinering', pics: [nameOf(d.pic, project) || 'Not set'] }))} rowKey={p => p.discipline} selected={t.discipline} onSelect={p => { edit({ discipline: p.discipline, subject: !t.subject || t.subject === subjectFor(project, t.discipline) ? subjectFor(project, p.discipline) : t.subject, items: p.discipline === t.discipline ? t.items : [] }); setPick('') }} />
     </Dialog>
     <Dialog title={pick === 'cc' ? 'Choose CC' : 'Choose To'} open={pick === 'to' || pick === 'cc'} onClose={() => setPick('')}
       foot={<button className="main" onClick={() => { edit({ [pick]: chosen }); setPick('') }}>Use {chosen.length} selected</button>}>

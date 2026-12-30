@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useState, type AnchorHTMLAttributes, type ReactNode } from 'react'
 import type { TableView } from '@/components/DataTable.tsx'
-import { PROJECTS, USERS, type Doc, type State, type User } from './model.ts'
+import { PROJECTS, USERS, VIEW, type Doc, type State, type User } from './model.ts'
 import { sampleState } from './sample.ts'
 
 /** `user` is empty until someone logs in, and `current` until they have chosen a project. */
@@ -57,9 +57,11 @@ export function StoreProvider({ children, initial, onChange }: { children: React
           // Documents added to the built-in list since the last visit join the saved ones.
           const known = new Set(savedProject?.docs?.map(d => d.no)), fresh = new Map(defaults.docs.map(d => [d.no, d]))
           // Untouched documents saved before the samples had dates and people take them now.
-          const fill = (d: Doc) => { const x = fresh.get(d.no); return x && !d.pic && !d.plan && !d.revs.length ? { ...d, pic: x.pic, plan: x.plan } : d }
+          const fill = (d: Doc) => { const x = fresh.get(d.no); if (!x) return d; return { ...d, ...(x.purpose ? { purpose: x.purpose } : {}), ...(!d.pic && !d.plan && !d.revs.length ? { pic: x.pic, plan: x.plan } : {}) } }
           const docs = savedProject && [...(savedProject.docs || []).map(fill), ...defaults.docs.filter(d => !known.has(d.no))]
-          return [p.code, savedProject ? { ...defaults, ...savedProject, docs, project: { ...defaults.project, ...savedProject.project, disciplines: savedProject.project?.disciplines ?? defaults.project.disciplines, documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering } } } : defaults]
+          // PIC and reviewer were free text before the project had a user list.
+          const who = (v: string) => (savedProject?.project?.users ?? defaults.project.users).find(u => [u.id, u.email, u.name].some(x => x.toLowerCase() === v.trim().toLowerCase()))?.id || ''
+          return [p.code, savedProject ? { ...defaults, ...savedProject, view: { ...defaults.view, ...savedProject.view, hidden: VIEW.hidden }, docs, project: { ...defaults.project, ...savedProject.project, users: (savedProject.project?.users ?? defaults.project.users).map(u => u.id === 'docon' ? { ...u, role: 'Internal' as const } : u.id === 'administrator' ? { ...u, role: 'Admin' as const } : u), disciplines: (savedProject.project?.disciplines ?? defaults.project.disciplines).map(d => ({ ...d, pic: who(d.pic), reviewer: who(d.reviewer) })), documentTypes: savedProject.project?.documentTypes ?? defaults.project.documentTypes, numbering: { ...defaults.project.numbering, ...savedProject.project?.numbering }, revisionSequences: { ...defaults.project.revisionSequences, ...savedProject.project?.revisionSequences } } } : defaults]
         }))
         setData({
           current: sessionValid && PROJECTS.some(p => p.code === parsed.current) ? parsed.current : '',

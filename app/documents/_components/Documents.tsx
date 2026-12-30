@@ -1,13 +1,12 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { arrange, DataTable, type Col } from '@/components/DataTable.tsx'
-import { CodeTag, Dialog, DropFiles, Late, Menu, Rejected, Tag } from '@/components/bits.tsx'
-import { addDays, addDrafts, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLate, nameOf, nextItem, PURPOSES, readFileName, reminders, target, today, VIEW, type Doc, type DocState, type Item, type Project, type Revision, type View, USERS } from '@/lib/model.ts'
+import { CodeTag, Dialog, Late, Menu, Tag } from '@/components/bits.tsx'
+import { addDays, addDrafts, daysBetween, delay, disciplineNames, docState, dueText, fmt, internal, isLate, nameOf, nextItem, PURPOSES, reminders, target, today, VIEW, type Doc, type DocState, type Project, type Revision, type View, type State } from '@/lib/model.ts'
 import { Dates } from '@/app/documents/_components/Dates.tsx'
-import { ImportList } from '@/app/documents/_components/Import.tsx'
-import { leadOf, sampleFiles } from '@/lib/sample.ts'
 import { A, useNav, useProjects, useStore, useUser } from '@/lib/store.tsx'
 import { download, workbook } from '@/lib/xlsx.ts'
+import { leadOf } from '@/lib/sample.ts'
 
 const days = (v: string) => v.startsWith('Delay') ? Number(v.slice(6)) : v ? 0 : -1
 const review = (r?: Revision) => r ? delay(r.due, r.responded) : ''
@@ -19,7 +18,7 @@ function Revisions({ doc }: { doc: Doc }) {
     const link = (no?: string) => { const t = trns.find(x => x.no === no); return t ? <A to={`/transmittals/${t.id}`}>{no}</A> : no }
     const all: Col<Revision>[] = [
       { key: 'rev', label: 'Rev', width: 50, get: r => r.rev, cell: r => <b>{r.rev}</b> },
-      { key: 'purpose', label: 'Status', width: 70, get: r => r.purpose },
+      { key: 'purpose', label: 'Purpose', width: 70, get: r => r.purpose },
       { key: 'code', label: 'Code', width: 64, get: r => r.code || '', cell: r => <CodeTag v={r.code} /> },
       { key: 'trn', label: 'Transmittal no.', width: 200, get: r => r.transmittal, cell: r => link(r.transmittal) },
       { key: 'prev', label: 'Previous due', width: 112, get: r => fmt(r.prevDue), sort: r => r.prevDue, wide: true },
@@ -37,20 +36,20 @@ function Revisions({ doc }: { doc: Doc }) {
   return <><p>{doc.title}</p><Dates key={`${doc.no}|${doc.revs.length}`} doc={doc} /><h3>Revisions</h3><DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></>
 }
 
-const columns = (p: Project, makers: string[]): Col<Doc>[] => {
+const columns = (p: Project, disciplines: string[], makers: string[], docon: boolean, onEdit: (d: Doc) => void, onPurposeChange: (d: Doc, purpose: Doc['purpose']) => void): Col<Doc>[] => {
   const { codes } = p, state = (d: Doc) => docState(d, codes), left = (d: Doc) => dueText(target(d, p), p)
-  return [
-    { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
+  const all: Col<Doc>[] = [
+    { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <span className="docno open">{d.no}</span> },
     { key: 'title', label: 'Document title', width: 290, get: d => d.title },
-    { key: 'state', label: 'Position', width: 140, get: state, cell: d => <Tag v={state(d)} />, options: STATES },
+    { key: 'state', label: 'Status', width: 140, get: state, options: STATES },
     { key: 'code', label: 'Code', width: 84, get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} />, options: codes.map(c => c.code) },
     { key: 'next', label: 'Target submit', width: 118, get: d => fmt(target(d, p)), sort: d => target(d, p) || '9999' },
     { key: 'dv', label: 'Reminder', width: 112, get: left, cell: d => <Late v={left(d)} />, sort: d => target(d, p) ? daysBetween(today(), target(d, p)) : 99999 },
     { key: 'resp', label: 'Last received', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '' },
-    { key: 'pic', label: 'Responsible', width: 160, get: d => nameOf(d.pic), options: USERS.map(u => u.name) },
-    { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || '' },
-    { key: 'purpose', label: 'Status', width: 84, get: d => d.revs[0]?.purpose || '', options: PURPOSES },
-    { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
+    { key: 'pic', label: 'Responsible', width: 160, get: d => nameOf(d.pic, p), options: p.users.map(u => u.name) },
+    { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || (d.purpose ? '0' : '') },
+    { key: 'purpose', label: 'Purpose', width: 84, get: d => d.revs[0]?.purpose || d.purpose || '', cell: d => <Tag v={d.revs[0]?.purpose || d.purpose || ''} />, options: PURPOSES },
+    { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: disciplines },
     { key: 'by', label: 'Prepared by', width: 140, get: d => d.by || 'MiCE', options: ['MiCE', ...makers] },
     { key: 'trn', label: 'Transmittal no.', width: 200, get: d => d.revs[0]?.transmittal || '', wide: true },
     { key: 'plan', label: 'First plan', width: 112, get: d => fmt(d.plan), sort: d => d.plan, wide: true },
@@ -64,40 +63,51 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
     { key: 'file', label: 'Consultant file', width: 230, get: d => d.revs[0]?.file || '', wide: true },
     { key: 'rf', label: 'Client file', width: 250, get: d => d.revs[0]?.returnFile || '', wide: true },
   ]
+  const order = ['no', 'title', 'rev', 'disc', 'purpose', 'code', 'state', 'next', 'resp', 'pic', 'trn']
+  return [...order.map(key => all.find(c => c.key === key)!), ...all.filter(c => !order.includes(c.key))]
 }
 const STATES: DocState[] = ['Open consultant', 'Open client', 'Ready for final', 'Not submitted']
-const GROUPS = [['disc', 'Discipline'], ['state', 'Position'], ['pic', 'Responsible'], ['code', 'Review code'], ['purpose', 'Status']]
-
-/** Sorts many files into one draft per discipline. */
-function Bulk({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { docs, project, set } = useStore(), { go } = useNav(), [items, setItems] = useState<Item[]>([]), [bad, setBad] = useState<string[]>([])
-  const add = (names: string[]) => {
-    const list = [...items], wrong: string[] = []
-    for (const n of names) { const r = readFileName(n, docs, '', list.map(i => i.docNo)); if ('error' in r) wrong.push(`${n}: ${r.error}.`); else list.push({ ...r.item, due: addDays(today(), project.reviewDays), remark: '' }) }
-    setItems(list); setBad(wrong)
-  }
-  const by = (i: Item) => docs.find(d => d.no === i.docNo)!.discipline, pos = [...new Set(items.map(by))], close = () => { setItems([]); setBad([]); onClose() }
-  return <Dialog title="Bulk submission" open={open} onClose={close} foot={<button className="main" disabled={!items.length} onClick={() => { set(s => addDrafts(s, items, leadOf).state); close(); go('/transmittals/drafts') }}>{pos.length > 1 ? `Create ${pos.length} drafts` : 'Create draft'}</button>}>
-    <p>Add files for any discipline. They are sorted into one draft transmittal per discipline, which you check before sending.</p>
-    <DropFiles add={f => add(f.map(x => x.name))}><button onClick={() => add(sampleFiles({ docs, project }, ''))}>Try sample files</button></DropFiles>
-    <Rejected list={bad} />
-    {pos.map(p => <div key={p}><h3>{p}</h3><ul className="files">{items.filter(i => by(i) === p).map(i => <li key={i.docNo}><b>{i.file}</b><span>{i.title}</span><button aria-label={`Remove ${i.docNo}`} onClick={() => setItems(items.filter(x => x !== i))}>Remove</button></li>)}</ul></div>)}
-  </Dialog>
-}
+const GROUPS = [['disc', 'Discipline'], ['state', 'Status'], ['pic', 'Responsible'], ['code', 'Review code'], ['purpose', 'Purpose']]
 
 export function Documents() {
   const { data, put } = useProjects()
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
-  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [bulk, setBulk] = useState(false), [name, setName] = useState(''), [list, setList] = useState(false), [note, setNote] = useState('')
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newNo, setNewNo] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines.find(d => d.active)?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState(internal(project)[0]?.email || ''), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState(''), [editing, setEditing] = useState(''), [editNo, setEditNo] = useState(''), [editTitle, setEditTitle] = useState(''), [editDisc, setEditDisc] = useState(''), [editPurpose, setEditPurpose] = useState<'IFA' | 'IFI'>('IFA'), [editPic, setEditPic] = useState(''), [editPlan, setEditPlan] = useState(''), [editError, setEditError] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
-  const cols = useMemo(() => columns(project, makers).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon])
+  const startEdit = (d: Doc) => {
+    setEditing(d.no); setOpen(''); setEditNo(d.no); setEditTitle(d.title); setEditDisc(d.discipline); setEditPurpose((d.purpose || d.revs[0]?.purpose || 'IFA') as 'IFA' | 'IFI'); setEditPic(d.pic); setEditPlan(d.plan); setEditError('')
+  }
+  const cols = useMemo(() => columns(project, disciplineNames(project, docs), makers, !!docon, startEdit, (d, purpose) => set(s => ({ ...s, docs: s.docs.map(x => x.no === d.no ? { ...x, purpose } : x) }))).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon, docs])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
   const base = useMemo(() => (view.when === 'due' ? reminders({ docs, project }, user) : docs).filter(d => (view.when !== 'late' || isLate(d, project)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, project, user, view.when, view.q])
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
+  const saveEdit = () => {
+    const original = docs.find(d => d.no === editing)
+    if (!original) return
+    if (original.revs.length) {
+      if (!editPic) { setEditError('Select a responsible person.'); return }
+      set(s => ({ ...s, docs: s.docs.map(d => d.no === editing ? { ...d, pic: editPic } : d) }))
+    } else {
+      const title = editTitle.trim(), no = editNo.trim()
+      if (!no || !title || !editDisc || !editPurpose || !editPic) { setEditError('Enter a document number, title, discipline and purpose.'); return }
+      if (docs.some(d => d.no.toLowerCase() === no.toLowerCase() && d.no !== editing)) { setEditError('Document number ' + no + ' already exists.'); return }
+      set(s => ({ ...s, docs: s.docs.map(d => d.no === editing ? { ...d, no, title, discipline: editDisc, purpose: editPurpose, pic: editPic, plan: editPlan } : d) }))
+    }
+    setEditing(''); setEditNo(''); setEditError('')
+  }
+  const addDeliverable = () => {
+    const title = newTitle.trim()
+    const no = newNo.trim()
+    if (!no || !title || !newDisc || !newPurpose) { setNewError('Enter a document number, title, discipline and purpose.'); return }
+    if (docs.some(d => d.no.toLowerCase() === no.toLowerCase())) { setNewError('Document number ' + no + ' already exists.'); return }
+    const created: Doc = { no, ownNo: '', title, discipline: newDisc, pic: newPic, plan: newPlan, purpose: newPurpose, revs: [] }
+    set(s => ({ ...s, docs: [...s.docs, created] }))
+    setAdding(false); setNewNo(''); setNewTitle(''); setNewPlan(''); setNewError('')
+  }
   const create = () => {
-    const due = addDays(today(), project.reviewDays), items = docs.filter(d => sel.includes(d.no)).map(d => nextItem(d, due))
+    const due = addDays(today(), project.reviewDays), items = docs.filter(d => sel.includes(d.no)).map(d => nextItem(d, project, due))
     let ids: string[] = []
     set(s => { const r = addDrafts(s, items, leadOf); ids = r.ids; return r.state })
     setSel([]); go(new Set(docs.filter(d => sel.includes(d.no)).map(d => d.discipline)).size === 1 && ids.length ? `/transmittals/${ids[0]}` : '/transmittals/drafts')
@@ -105,11 +115,8 @@ export function Documents() {
   const excel = () => { const shown = cols.filter(c => !view.hidden.includes(c.key)); download(`${project.code} document status ${today()}.xlsx`, workbook('Document status', [shown.map(c => c.label), ...arrange(cols, rows, view).map(d => shown.map(c => c.get(d)))])) }
   return <>
     <div className="head many"><h1>Document status</h1><div className="bar acts">
-      {docon && <><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button>
-      <button onClick={() => setBulk(true)}>Bulk submission</button></>}
-      {docon && <button onClick={() => setList(true)}>Import list</button>}
+      {docon && <><button onClick={() => setAdding(true)}>Add deliverable</button><button disabled={sel.length !== 1} onClick={() => { const selectedDoc = docs.find(d => d.no === sel[0]); if (selectedDoc) startEdit(selectedDoc) }}>Edit deliverable</button><button className="main" disabled={!sel.length} onClick={create}>Create transmittal{sel.length ? ` (${sel.length})` : ''}</button></>}
       {canDownload && <button onClick={excel}>Excel download</button>}</div></div>
-    {note && <p className="note" role="status">{note} <button className="link" onClick={() => setNote('')}>Dismiss</button></p>}
     <div className="states" role="group" aria-label="Filter by position">{STATES.map(s => {
       const n = base.filter(d => docState(d, codes) === s), late = n.filter(d => isLate(d, project)).length
       return <button key={s} aria-pressed={view.state === s} onClick={() => edit({ state: view.state === s ? '' : s })}><strong>{n.length}</strong><span>{s}</span>{view.when !== 'late' && late > 0 && <small>{late} overdue</small>}</button>
@@ -129,8 +136,24 @@ export function Documents() {
     <DataTable fill id="documents" cols={cols} rows={rows} rowKey={d => d.no} view={view} onView={edit} selected={open} onSelect={d => setOpen(d.no)} empty="No documents match."
       checks={!docon ? undefined : { why: 'Still with the client', allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
     {docon && <p className="hint small">Documents still with the client cannot be selected for a new transmittal.</p>}
+    <Dialog title="Add deliverable" open={adding} onClose={() => { setAdding(false); setNewError('') }} foot={<><button onClick={() => setAdding(false)}>Cancel</button><button className="main" onClick={addDeliverable}>Add deliverable</button></>}>
+      <div className="row"><label htmlFor="new-doc-no">Document no.</label><div><input id="new-doc-no" value={newNo} onChange={e => setNewNo(e.target.value)} placeholder="Enter document number" /></div></div>
+      <div className="row"><label htmlFor="new-doc-title">Document title</label><div><input id="new-doc-title" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Enter deliverable title" /></div></div>
+      <div className="row"><label htmlFor="new-doc-disc">Discipline</label><div><select id="new-doc-disc" value={newDisc} onChange={e => setNewDisc(e.target.value)}>{project.disciplines.filter(d => d.active).map(d => <option key={d.id} value={d.name}>{d.name}</option>)}</select></div></div>
+      <div className="row"><label htmlFor="new-doc-purpose">Purpose</label><div><select id="new-doc-purpose" value={newPurpose} onChange={e => setNewPurpose(e.target.value as 'IFA' | 'IFI')}><option value="IFA">IFA</option><option value="IFI">IFI</option></select><small className="hint">Initial revision will be Rev 0.</small></div></div>
+      <div className="row"><label htmlFor="new-doc-pic">Responsible</label><div><select id="new-doc-pic" value={newPic} onChange={e => setNewPic(e.target.value)}>{internal(project, newPic).map(u => <option key={u.email} value={u.email}>{u.name}</option>)}</select></div></div>
+      <div className="row"><label htmlFor="new-doc-plan">First plan</label><div><input id="new-doc-plan" type="date" value={newPlan} onChange={e => setNewPlan(e.target.value)} /></div></div>
+      {newError && <p className="err" role="alert">{newError}</p>}
+    </Dialog>
+    <Dialog title="Edit deliverable" open={!!editing} onClose={() => { setEditing(''); setEditNo(''); setEditError('') }} foot={<><button onClick={() => { setEditing(''); setEditNo(''); setEditError('') }}>Cancel</button><button className="main" onClick={saveEdit}>Save changes</button></>}>
+      <div className="row"><label htmlFor="edit-doc-no">Document no.</label><div><input id="edit-doc-no" value={editNo} readOnly /></div></div>
+      <div className="row"><label htmlFor="edit-doc-title">Document title</label><div><input id="edit-doc-title" value={editTitle} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditTitle(e.target.value)} /></div></div>
+      <div className="row"><label htmlFor="edit-doc-disc">Discipline</label><div><select id="edit-doc-disc" value={editDisc} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditDisc(e.target.value)}>{project.disciplines.filter(d => d.active).map(d => <option key={d.id} value={d.name}>{d.name}</option>)}</select></div></div>
+      <div className="row"><label htmlFor="edit-doc-purpose">Purpose</label><div><select id="edit-doc-purpose" value={editPurpose} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditPurpose(e.target.value as 'IFA' | 'IFI')}><option value="IFA">IFA</option><option value="IFI">IFI</option></select><small className="hint">Initial revision will be Rev 0.</small></div></div>
+      <div className="row"><label htmlFor="edit-doc-pic">Responsible</label><div><select id="edit-doc-pic" value={editPic} onChange={e => setEditPic(e.target.value)}>{internal(project, editPic).map(u => <option key={u.email} value={u.email}>{u.name}</option>)}</select></div></div>
+      <div className="row"><label htmlFor="edit-doc-plan">First plan</label><div><input id="edit-doc-plan" type="date" value={editPlan} disabled={!!docs.find(d => d.no === editing)?.revs.length} onChange={e => setEditPlan(e.target.value)} /></div></div>
+      {editError && <p className="err" role="alert">{editError}</p>}
+    </Dialog>
     <Dialog wide title={open} open={!!doc} onClose={() => setOpen('')}>{doc && <Revisions doc={doc} />}</Dialog>
-    {docon && <ImportList open={list} onClose={() => setList(false)} onDone={setNote} />}
-    {docon && <Bulk open={bulk} onClose={() => setBulk(false)} />}
   </>
 }
