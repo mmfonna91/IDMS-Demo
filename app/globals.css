@@ -446,7 +446,7 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 
 /* Smaller three-dot control and compact project action menu. */
 .project-actions{right:10px}
-.project-actions>summary{width:30px;height:30px;border-radius:7px}
+.project-actions>summary{width:30px;height:30px;border:0;border-radius:7px;font-weight:800}.project-actions>summary span{font-weight:900;text-shadow:0 0 .35px currentColor}
 .project-actions>summary span{font-size:1.3rem;transform:translateY(-1px)}
 .project-actions-menu{width:142px;padding:4px;border-radius:8px;box-shadow:0 6px 18px rgba(18,45,75,.14)}
 .project-actions-menu button{min-height:30px;padding:4px 7px;gap:8px;font-size:.76rem;border-radius:5px}
