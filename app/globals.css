@@ -65,7 +65,7 @@ tr[aria-selected=true] .tag{background:var(--bg)}.tag.open-client{background:#58
 dialog{border:0;border-radius:6px;padding:0;width:min(860px,calc(100vw - 32px));max-height:min(760px,calc(100dvh - 32px));background:var(--bg);color:var(--ink);box-shadow:0 24px 70px #0006}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#070a14aa}
 dialog header,dialog footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px}dialog footer{justify-content:flex-end}.dlg{overflow:auto;padding:0 20px 20px}
 /* The login always fits one screen; only a window too short for the form may scroll. */
-.login{position:fixed;inset:0;overflow:hidden;display:grid;border-bottom:clamp(6px,4vh,32px) solid var(--blue-brand)}
+.login{position:fixed;inset:0;overflow:hidden;display:grid;border-bottom:clamp(6px,4vh,32px) solid var(--soft)}
 .signin{display:grid;align-content:center;justify-content:center;grid-template-columns:minmax(0,440px);gap:clamp(14px,3vh,26px);padding:16px 24px}.signin>h1{text-align:center}.signin>h1 .logo{justify-content:center}.signin .logo img{font-size:clamp(48px,11vh,72px)}.signin form{display:grid;gap:10px}.signin h2{font-size:1.9rem;margin-bottom:6px}.signin p{color:var(--soft);font-size:1.15rem;line-height:1.55;margin:6px 0 10px}.signin label{margin-top:10px;font-size:1.15rem;font-weight:600}.signin input{min-height:56px;padding:12px 14px;font-size:1.15rem}.signin .main{min-height:56px;padding:12px 24px;font-size:1.15rem}.signin .main{margin-top:14px}.signin .link{justify-self:start;font-size:1.1rem;min-height:44px;padding:8px 0}
 @media(max-height:469px){.login{overflow:auto}}
 .pending{max-width:60ch}
