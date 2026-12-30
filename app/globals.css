@@ -231,3 +231,11 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
  .settings .discipline-table-scroll{overflow-y:auto}
  .settings .pager{flex-wrap:wrap}
 }
+
+/* Keep Discipline, User and Workflow lists on the same panel layout. */
+.settings .discipline-table-panel,.settings .user-table-panel,.settings .workflow-table-panel{flex:1 1 auto;min-height:0;height:0;overflow:hidden;display:flex;flex-direction:column}
+.settings .discipline-table-scroll,.settings .user-table-scroll,.settings .workflow-table-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain}
+.settings .workflow-table-scroll{border-top:1px solid var(--line)}
+.settings .workflow-entry{padding:5px 0}
+.settings .discipline-table-scroll .entry:first-child,.settings .workflow-table-scroll .entry:first-child{border-top:0}
+.settings .discipline-table-panel+.pager,.settings .workflow-table-panel+.pager{margin-top:5px}
