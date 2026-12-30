@@ -376,3 +376,25 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
  .projects.project-cards .project-arrow{grid-column:3;grid-row:1}
  .project-folder{width:48px;height:48px}
 }
+
+/* Compact project cards: centered folder icon, five visible rows, pagination instead of list scrolling. */
+.project-sticky{position:relative;top:auto}
+.projects.project-cards{overflow:visible;max-height:none}
+.projects.project-cards>li{overflow:visible}
+.projects.project-cards .project-select{grid-template-columns:clamp(58px,5vw,72px) minmax(220px,1.55fr) repeat(3,minmax(125px,.8fr)) 22px;min-height:82px;height:82px;gap:clamp(8px,1vw,16px);padding:8px clamp(12px,1.3vw,20px)}
+.project-folder{display:grid;place-items:center;align-self:center;justify-self:center;width:56px;height:56px;margin:0;padding:0;line-height:0}
+.project-folder svg{display:block;width:36px;height:36px;margin:0;align-self:center;justify-self:center}
+.projects .who{gap:2px;font-size:clamp(.8rem,.85vw,.9rem);line-height:1.28}
+.projects .who b{font-size:clamp(.9rem,1vw,1.04rem);line-height:1.25}
+.project-metric{min-height:54px;padding-left:clamp(8px,1vw,16px);gap:8px}
+.project-metric>svg{width:22px;height:22px;flex:0 0 22px}
+.project-metric strong{font-size:clamp(1.05rem,1.25vw,1.3rem)}
+.project-metric small{font-size:clamp(.72rem,.8vw,.82rem)}
+.project-arrow{font-size:1.8rem}
+.project-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px 4px;color:var(--soft);font-size:.88rem}
+.project-pager>div{display:flex;align-items:center;gap:10px}
+.project-pager button{min-height:34px;padding:4px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--title)}
+.project-pager button:disabled{opacity:.4}
+.project-pager b{font-size:.85rem;color:var(--title);font-weight:600;white-space:nowrap}
+@media(max-width:1050px){.projects.project-cards .project-select{grid-template-columns:54px minmax(150px,1fr) repeat(3,minmax(90px,.7fr)) 18px;min-height:78px;height:78px;padding:7px 10px}.project-folder{width:48px;height:48px}.project-folder svg{width:32px;height:32px}.project-metric{padding-left:7px;gap:5px}.project-metric>svg{width:19px;height:19px;flex-basis:19px}}
+@media(max-width:760px){.projects.project-cards .project-select{grid-template-columns:48px minmax(0,1fr) 18px;min-height:0;height:auto;gap:6px;padding:9px}.project-folder{width:44px;height:44px}.project-folder svg{width:29px;height:29px}.projects.project-cards .project-metric{grid-column:2;display:flex;border:0;min-height:0;padding:1px 0;gap:7px}.project-pager{align-items:flex-start;flex-direction:column}.project-pager>div{width:100%;justify-content:space-between}}
