@@ -23,7 +23,7 @@ const Person = ({ label, value, project, change }: { label: string; value: strin
 export function Settings() {
   const { project, docs, trns, set } = useStore(), user = useUser(), top = useRef<HTMLDivElement>(null)
   const [section, setSection] = useState<Section>('General')
-  const [code, setCode] = useState(''), [label, setLabel] = useState(''), [email, setEmail] = useState(''), [role, setRole] = useState<Role>('Internal'), [adding, setAdding] = useState(false), [err, setErr] = useState('')
+  const [code, setCode] = useState(''), [label, setLabel] = useState(''), [company, setCompany] = useState(''), [email, setEmail] = useState(''), [role, setRole] = useState<Role>('Internal'), [adding, setAdding] = useState(false), [err, setErr] = useState('')
   const edit = (p: Partial<Project>) => set(s => ({ ...s, project: { ...s.project, ...p } }))
   if (!user.docon) return <div className="settings"><h1>Project settings</h1><p>Only an administrator can change project settings.</p></div>
   const one = (c: ReviewCode, p: Partial<ReviewCode>) => edit({ codes: project.codes.map(x => x.code === c.code ? { ...x, ...p } : x) })
@@ -46,15 +46,15 @@ export function Settings() {
     if (key === 'name') set(s => renameDiscipline(s, id, v)); else updateDiscipline(id, { code: v })
   }
   const updateUser = (id: string, p: Partial<Member>) => edit({ users: project.users.map(u => u.id === id ? { ...u, ...p } : u) })
-  const closeUser = () => { setAdding(false); setLabel(''); setEmail(''); setRole('Internal'); setErr('') }
+  const closeUser = () => { setAdding(false); setLabel(''); setCompany(''); setEmail(''); setRole('Internal'); setErr('') }
   const addUser = () => {
-    const name = label.trim(), mail = email.trim().toLowerCase()
+    const name = label.trim(), org = company.trim(), mail = email.trim().toLowerCase()
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return setErr('Enter a name and a complete email address.')
     if (project.users.some(u => u.email.toLowerCase() === mail)) return setErr(`${mail} is already in the list.`)
-    edit({ users: [...project.users, { id: `u${Date.now()}`, name, email: mail, role }] }); closeUser()
+    edit({ users: [...project.users, { id: `u${Date.now()}`, name, company: org, email: mail, role }] }); closeUser()
   }
   const num = (key: 'reviewDays' | 'resubmitDays' | 'remindDays', title: string, help: string) => <Row label={title} help={help}><input type="number" min={1} max={90} value={project[key]} onChange={e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 90) edit({ [key]: n }) }} /></Row>
-  const open = (s: Section) => { setSection(s); setErr(''); setCode(''); setLabel(''); setEmail(''); top.current?.closest('main')?.scrollTo(0, 0) }
+  const open = (s: Section) => { setSection(s); setErr(''); setCode(''); setLabel(''); setEmail(''); setCompany(''); top.current?.closest('main')?.scrollTo(0, 0) }
   return <div className="settings" ref={top}>
     <div className="settings-top"><div className="head"><h1>Project settings</h1><span>Administrator only</span></div>
     <div className="settings-tabs" role="tablist" aria-label="Project settings sections">{sections.map(s => <button key={s} role="tab" aria-selected={section === s} onClick={() => open(s)}>{s}</button>)}</div></div>
@@ -81,15 +81,15 @@ export function Settings() {
           {n ? <small>{n} docs</small> : <button className="link" aria-label={`Delete ${d.name}`} onClick={() => edit({ disciplines: project.disciplines.filter(x => x.id !== d.id) })}>Delete</button>}
         </div> })}
         <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={addDiscipline}>Add discipline</button></div></>}
-      {section === 'Users' && <><div className="cardhead"><h2>Project users</h2><button className="main" onClick={() => { setAdding(true); setErr('') }}>Add user</button></div><p>Each email can be used once. Screens show the name, and internal users can be chosen as PIC, reviewer or responsible person.</p>
-        {project.users.map(u => { const n = docs.filter(d => d.pic === u.id || d.pic === u.email).length, k = project.disciplines.filter(d => [u.id, u.email].includes(d.pic) || [u.id, u.email].includes(d.reviewer)).length; return <div key={u.id} className="entry disc user">
-          <div className="pair">
-            <Checked label="Name" value={u.name} save={name => name ? updateUser(u.id, { name }) : 'Enter a name.'} />
-            <Row label="Category"><select value={u.role} disabled={u.id === user.id} onChange={e => updateUser(u.id, { role: e.target.value as Role })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></Row>
-            <div className="srow"><span>Email</span><div className="plain">{u.email}</div></div>
-          </div>
-          {u.id === user.id ? <small>You</small> : n + k ? <small>{n ? `${n} docs` : 'In use'}</small> : <button className="link" aria-label={`Delete ${u.name}`} onClick={() => edit({ users: project.users.filter(x => x.id !== u.id) })}>Delete</button>}
-        </div> })}</>}
+      {section === 'Users' && <><div className="cardhead"><h2>Project users</h2><button className="main" onClick={() => { setAdding(true); setErr('') }}>Add user</button></div><p>Each email can be used once. Internal users can be selected as PIC, reviewer or responsible person.</p>
+        <div className="scroll"><table className="project-users"><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Role</th><th>Usage</th><th></th></tr></thead><tbody>
+          {project.users.map(u => { const n = docs.filter(d => d.pic === u.id || d.pic === u.email).length, k = project.disciplines.filter(d => [u.id, u.email].includes(d.pic) || [u.id, u.email].includes(d.reviewer)).length; return <tr key={u.id}>
+            <td><Checked label="Name" value={u.name} save={name => name ? updateUser(u.id, { name }) : 'Enter a name.'} /></td>
+            <td><Checked label="Company" value={u.company || ''} save={company => updateUser(u.id, { company })} /></td>
+            <td>{u.email}</td><td><select aria-label={`Role for ${u.name}`} value={u.role} disabled={u.id === user.id} onChange={e => updateUser(u.id, { role: e.target.value as Role })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></td>
+            <td>{n + k ? `${n ? n + ' docs' : ''}${n && k ? ', ' : ''}${k ? 'Discipline' : ''}` : '—'}</td>
+            <td>{u.id === user.id ? 'You' : n + k ? '' : <button className="link" aria-label={`Delete ${u.name}`} onClick={() => edit({ users: project.users.filter(x => x.id !== u.id) })}>Delete</button>}</td>
+          </tr> })}</tbody></table></div></>}
       {section === 'Revision' && <><h2>Revision sequence</h2><p>The revisions each document purpose goes through, separated by commas. Every new deliverable starts at Rev 0. Duplicate values are allowed.</p>
         <div className="entry">{(['IFA', 'IFI', 'IFC'] as Purpose[]).map(purpose => <Checked key={purpose} label={purpose} placeholder="0, 1, 2, 3" value={(project.revisionSequences?.[purpose] || ['0', '1', '2', '3']).join(', ')} save={t => { const v = t.split(',').map(x => x.trim()).filter(Boolean); edit({ revisionSequences: { ...project.revisionSequences, [purpose]: v[0] === '0' ? v : ['0', ...v] } }) }} />)}</div></>}
       {section === 'Workflow' && <><h2>Review codes</h2><p>The codes the client can give. A code that documents already use cannot be removed.</p>
@@ -106,6 +106,7 @@ export function Settings() {
     </section>
     <Dialog title="Add user" open={adding} onClose={closeUser} foot={<><button onClick={closeUser}>Cancel</button><button className="main" onClick={addUser}>Add user</button></>}>
       <div className="row"><label htmlFor="new-user-name">Name</label><div><input id="new-user-name" value={label} onChange={e => setLabel(e.target.value)} placeholder="Full name" /></div></div>
+      <div className="row"><label htmlFor="new-user-company">Company</label><div><input id="new-user-company" value={company} onChange={e => setCompany(e.target.value)} placeholder="Company name" /></div></div>
       <div className="row"><label htmlFor="new-user-email">Email</label><div><input id="new-user-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" /><small className="hint">Each email can be used once and cannot be changed later.</small></div></div>
       <div className="row"><label htmlFor="new-user-role">Category</label><div><select id="new-user-role" value={role} onChange={e => setRole(e.target.value as Role)}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></div></div>
       {err && <p className="err" role="alert">{err}</p>}
