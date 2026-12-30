@@ -82,17 +82,22 @@ export function Settings() {
         </div> })}
         <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={addDiscipline}>Add discipline</button></div></>}
       {section === 'Users' && <><div className="cardhead"><h2>Project users</h2><button className="main" onClick={() => { setAdding(true); setUserPage(0); setErr('') }}>Add user</button></div><p>Each email can be used once. Internal users can be selected as PIC, reviewer or responsible person.</p>
-        <div className="scroll"><table className="project-users"><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Role</th><th>Usage</th><th></th></tr></thead><tbody>
-          {project.users.slice(userPage * userPageSize, (userPage + 1) * userPageSize).map(u => { const n = docs.filter(d => d.pic === u.id || d.pic === u.email).length, k = project.disciplines.filter(d => [u.id, u.email].includes(d.pic) || [u.id, u.email].includes(d.reviewer)).length; return <tr key={u.id}>
-            <td><Checked label="Name" value={u.name} save={name => name ? updateUser(u.id, { name }) : 'Enter a name.'} /></td>
-            <td><Checked label="Company" value={u.company || ''} save={company => updateUser(u.id, { company })} /></td>
-            <td>{u.email}</td><td><select aria-label={`Role for ${u.name}`} value={u.role} disabled={u.id === user.id} onChange={e => updateUser(u.id, { role: e.target.value as Role })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></td>
-            <td>{n + k ? `${n ? n + ' docs' : ''}${n && k ? ', ' : ''}${k ? 'Discipline' : ''}` : '—'}</td>
-            <td>{u.id === user.id ? 'You' : n + k ? '' : <button className="link" aria-label={`Delete ${u.name}`} onClick={() => edit({ users: project.users.filter(x => x.id !== u.id) })}>Delete</button>}</td>
-          </tr> })}</tbody></table></div>
-        <div className="pager"><span>{project.users.length} users{project.users.length > userPageSize ? `, page ${userPage + 1} of ${Math.ceil(project.users.length / userPageSize)}` : ''}</span>
+        <div className="scroll"><table className="project-users"><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Role</th><th>Usage</th><th>Action</th></tr></thead><tbody>
+          {project.users.slice(userPage * userPageSize, (userPage + 1) * userPageSize).map(u => {
+            const n = docs.filter(d => d.pic === u.id || d.pic === u.email).length;
+            const k = project.disciplines.filter(d => [u.id, u.email].includes(d.pic) || [u.id, u.email].includes(d.reviewer)).length;
+            return <tr key={u.id}>
+              <td data-l="Name"><input aria-label={`Name for ${u.email}`} value={u.name} onChange={e => updateUser(u.id, { name: e.target.value })} /></td>
+              <td data-l="Company"><input aria-label={`Company for ${u.name}`} value={u.company || ''} placeholder="Company" onChange={e => updateUser(u.id, { company: e.target.value })} /></td>
+              <td data-l="Email" className="user-email">{u.email}</td>
+              <td data-l="Role"><select aria-label={`Role for ${u.name}`} value={u.role} disabled={u.id === user.id} onChange={e => updateUser(u.id, { role: e.target.value as Role })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></td>
+              <td data-l="Usage">{n ? `${n} document${n === 1 ? '' : 's'}` : ''}{n && k ? ', ' : ''}{k ? 'Discipline PIC/Reviewer' : ''}{!n && !k ? '—' : ''}</td>
+              <td data-l="Action">{u.id === user.id ? <span className="hint">Current user</span> : n + k ? <span className="hint">In use</span> : <button className="link" onClick={() => edit({ users: project.users.filter(x => x.id !== u.id) })}>Delete</button>}</td>
+            </tr>
+          })}</tbody></table></div>
+        <div className="pager"><span>{project.users.length} users{project.users.length > userPageSize ? `, page ${Math.min(userPage + 1, Math.ceil(project.users.length / userPageSize))} of ${Math.ceil(project.users.length / userPageSize)}` : ''}</span>
           <label>Rows per page <select value={userPageSize} onChange={e => { setUserPage(0); setUserPageSize(Number(e.target.value)) }}>{[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-          {Math.ceil(project.users.length / userPageSize) > 1 && <span className="pages"><button disabled={userPage === 0} onClick={() => setUserPage(p => p - 1)}>Previous</button><span>Page {userPage + 1} of {Math.ceil(project.users.length / userPageSize)}</span><button disabled={userPage >= Math.ceil(project.users.length / userPageSize) - 1} onClick={() => setUserPage(p => p + 1)}>Next</button></span>}
+          {Math.ceil(project.users.length / userPageSize) > 1 && <span className="pages"><button disabled={userPage === 0} onClick={() => setUserPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {Math.min(userPage + 1, Math.ceil(project.users.length / userPageSize))} of {Math.ceil(project.users.length / userPageSize)}</span><button disabled={userPage >= Math.ceil(project.users.length / userPageSize) - 1} onClick={() => setUserPage(p => Math.min(Math.ceil(project.users.length / userPageSize) - 1, p + 1))}>Next</button></span>}
         </div></>}
       {section === 'Revision' && <><h2>Revision sequence</h2><p>The revisions each document purpose goes through, separated by commas. Every new deliverable starts at Rev 0. Duplicate values are allowed.</p>
         <div className="entry">{(['IFA', 'IFI', 'IFC'] as Purpose[]).map(purpose => <Checked key={purpose} label={purpose} placeholder="0, 1, 2, 3" value={(project.revisionSequences?.[purpose] || ['0', '1', '2', '3']).join(', ')} save={t => { const v = t.split(',').map(x => x.trim()).filter(Boolean); edit({ revisionSequences: { ...project.revisionSequences, [purpose]: v[0] === '0' ? v : ['0', ...v] } }) }} />)}</div></>}
