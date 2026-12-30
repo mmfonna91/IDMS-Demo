@@ -122,7 +122,7 @@ export interface DisciplineSetting { id: string; name: string; code: string; act
 export interface DocumentTypeSetting { id: string; name: string; code: string; active: boolean }
 export type Role = 'Admin' | 'Internal' | 'External'
 /** A person in one project. The email is unique in the project; screens show the name. Documents and disciplines point to the id. */
-export interface Member { id: string; name: string; email: string; role: Role }
+export interface Member { id: string; name: string; company?: string; email: string; role: Role }
 export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; owner: string; users: Member[]; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[]; disciplines: DisciplineSetting[]; documentTypes: DocumentTypeSetting[]; numbering: { separator: string; sequenceLength: number; transmittalPrefix: string }; revisionSequences: Record<Purpose, string[]> }
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
