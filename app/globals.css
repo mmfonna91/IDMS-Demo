@@ -41,6 +41,7 @@ main{padding:0 28px 48px;overflow:auto;position:relative;display:flex;flex-direc
 .toggle{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-bottom:6px;cursor:pointer}
 .scroll{overflow-x:auto;border-block:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;font-size:.93rem;line-height:1.4}
+.project-users{min-width:850px}.project-users td{vertical-align:middle}.project-users td>input,.project-users td>select{width:100%;min-width:0}.project-users .user-email{white-space:nowrap}.project-users td:last-child{white-space:nowrap}.project-users td:last-child .link{padding:3px 6px}
 thead tr:last-child>*{border-bottom:2px solid var(--blue-brand)}th{text-align:left;background:var(--zone);font-weight:600;padding:10px 12px;white-space:nowrap}th:has(button){padding:0}
 th button{width:100%;border:0;border-radius:0;background:none;text-align:left;font-weight:600;padding:6px 12px;white-space:nowrap}th i{font-style:normal;margin-left:6px;color:var(--blue)}
 td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}td.chk,th.chk{width:44px}
