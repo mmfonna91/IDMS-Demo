@@ -73,7 +73,7 @@ const GROUPS = [['disc', 'Discipline'], ['state', 'Status'], ['pic', 'Responsibl
 export function Documents() {
   const { data, put } = useProjects()
   const { docs, project, view, views, set } = useStore(), { go, canDownload } = useNav(), { codes } = project
-  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines[0]?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState('engineer'), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState(''), [editing, setEditing] = useState(''), [editTitle, setEditTitle] = useState(''), [editDisc, setEditDisc] = useState(''), [editPurpose, setEditPurpose] = useState<'IFA' | 'IFI'>('IFA'), [editPic, setEditPic] = useState(''), [editPlan, setEditPlan] = useState(''), [editError, setEditError] = useState('')
+  const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newNo, setNewNo] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines[0]?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState('engineer'), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState(''), [editing, setEditing] = useState(''), [editTitle, setEditTitle] = useState(''), [editDisc, setEditDisc] = useState(''), [editPurpose, setEditPurpose] = useState<'IFA' | 'IFI'>('IFA'), [editPic, setEditPic] = useState(''), [editPlan, setEditPlan] = useState(''), [editError, setEditError] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
   const startEdit = (d: Doc) => {
@@ -95,15 +95,12 @@ export function Documents() {
   }
   const addDeliverable = () => {
     const title = newTitle.trim()
-    if (!title || !newDisc || !newPurpose) { setNewError('Enter a title, discipline and purpose.'); return }
-    const disciplineCode = project.disciplines.find(x => x.name === newDisc)?.code || 'GEN'
-    const stem = project.prefix + '-' + disciplineCode + '-DOC-'
-    const used = docs.filter(d => d.no.startsWith(stem)).map(d => Number(d.no.slice(stem.length))).filter(Number.isFinite)
-    const no = stem + String(Math.max(0, ...used) + 1).padStart(project.numbering.sequenceLength, '0')
-    if (docs.some(d => d.no === no)) { setNewError('Document number ' + no + ' already exists.'); return }
+    const no = newNo.trim()
+    if (!no || !title || !newDisc || !newPurpose) { setNewError('Enter a document number, title, discipline and purpose.'); return }
+    if (docs.some(d => d.no.toLowerCase() === no.toLowerCase())) { setNewError('Document number ' + no + ' already exists.'); return }
     const created: Doc = { no, ownNo: '', title, discipline: newDisc, pic: newPic, plan: newPlan, purpose: newPurpose, revs: [] }
     set(s => ({ ...s, docs: [...s.docs, created] }))
-    setAdding(false); setNewTitle(''); setNewPlan(''); setNewError('')
+    setAdding(false); setNewNo(''); setNewTitle(''); setNewPlan(''); setNewError('')
   }
   const create = () => {
     const due = addDays(today(), project.reviewDays), items = docs.filter(d => sel.includes(d.no)).map(d => nextItem(d, project, due))
@@ -136,12 +133,12 @@ export function Documents() {
       checks={!docon ? undefined : { why: 'Still with the client', allowed: d => docState(d, codes) !== 'Open client', value: sel, set: setSel }} />
     {docon && <p className="hint small">Documents still with the client cannot be selected for a new transmittal.</p>}
     <Dialog title="Add deliverable" open={adding} onClose={() => { setAdding(false); setNewError('') }} foot={<><button onClick={() => setAdding(false)}>Cancel</button><button className="main" onClick={addDeliverable}>Add deliverable</button></>}>
+      <div className="row"><label htmlFor="new-doc-no">Document no.</label><div><input id="new-doc-no" value={newNo} onChange={e => setNewNo(e.target.value)} placeholder="Enter document number" /></div></div>
       <div className="row"><label htmlFor="new-doc-title">Document title</label><div><input id="new-doc-title" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Enter deliverable title" /></div></div>
       <div className="row"><label htmlFor="new-doc-disc">Discipline</label><div><select id="new-doc-disc" value={newDisc} onChange={e => setNewDisc(e.target.value)}>{project.disciplines.filter(d => d.active).map(d => <option key={d.id} value={d.name}>{d.name}</option>)}</select></div></div>
       <div className="row"><label htmlFor="new-doc-purpose">Purpose</label><div><select id="new-doc-purpose" value={newPurpose} onChange={e => setNewPurpose(e.target.value as 'IFA' | 'IFI')}><option value="IFA">IFA</option><option value="IFI">IFI</option></select><small className="hint">Initial revision will be Rev 0.</small></div></div>
       <div className="row"><label htmlFor="new-doc-pic">Responsible</label><div><select id="new-doc-pic" value={newPic} onChange={e => setNewPic(e.target.value)}>{USERS.filter(u => !u.docon).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></div></div>
       <div className="row"><label htmlFor="new-doc-plan">First plan</label><div><input id="new-doc-plan" type="date" value={newPlan} onChange={e => setNewPlan(e.target.value)} /></div></div>
-      <p className="hint">Document number is generated automatically when you add the deliverable.</p>
       {newError && <p className="err" role="alert">{newError}</p>}
     </Dialog>
     <Dialog title="Edit deliverable" open={!!editing} onClose={() => { setEditing(''); setEditError('') }} foot={<><button onClick={() => setEditing('')}>Cancel</button><button className="main" onClick={saveEdit}>Save changes</button></>}>
