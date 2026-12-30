@@ -4,9 +4,9 @@ import { inDiscipline, internal, renameDiscipline, type DisciplineSetting, type 
 import { Dialog } from '@/components/bits.tsx'
 import { useStore, useUser } from '@/lib/store.tsx'
 
-type Section = 'General' | 'Disciplines' | 'Users' | 'Revision' | 'Workflow' | 'Notifications'
+type Section = 'Disciplines' | 'Users' | 'Revision' | 'Workflow' | 'Notifications'
 const ROLES: Role[] = ['Admin', 'Internal', 'External']
-const sections: Section[] = ['General', 'Disciplines', 'Users', 'Revision', 'Workflow', 'Notifications']
+const sections: Section[] = ['Disciplines', 'Users', 'Revision', 'Workflow', 'Notifications']
 
 /** One label and its value. The value looks like text until someone points at it or selects it. */
 const Row = ({ label, help, children }: { label: string; help?: string; children: ReactNode }) => <label className="srow"><span>{label}</span><div>{children}{help && <small>{help}</small>}</div></label>
@@ -22,10 +22,10 @@ const Person = ({ label, value, project, change }: { label: string; value: strin
 
 export function Settings() {
   const { project, docs, trns, set } = useStore(), user = useUser(), top = useRef<HTMLDivElement>(null)
-  const [section, setSection] = useState<Section>('General'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(10), [disciplinePage, setDisciplinePage] = useState(0), [disciplinePageSize, setDisciplinePageSize] = useState(10), [workflowPage, setWorkflowPage] = useState(0), [workflowPageSize, setWorkflowPageSize] = useState(10), [userSearch, setUserSearch] = useState(''), [userRoleFilter, setUserRoleFilter] = useState('All')
+  const [section, setSection] = useState<Section>('Disciplines'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(10), [disciplinePage, setDisciplinePage] = useState(0), [disciplinePageSize, setDisciplinePageSize] = useState(10), [workflowPage, setWorkflowPage] = useState(0), [workflowPageSize, setWorkflowPageSize] = useState(10), [userSearch, setUserSearch] = useState(''), [userRoleFilter, setUserRoleFilter] = useState('All')
   const [code, setCode] = useState(''), [label, setLabel] = useState(''), [company, setCompany] = useState(''), [email, setEmail] = useState(''), [role, setRole] = useState<Role>('Internal'), [adding, setAdding] = useState(false), [err, setErr] = useState('')
   const edit = (p: Partial<Project>) => set(s => ({ ...s, project: { ...s.project, ...p } }))
-  if (!user.docon) return <div className="settings"><h1>Project settings</h1><p>Only an administrator can change project settings.</p></div>
+  if (!user.docon) return <div className="settings"><h1>Settings</h1><p>Only an administrator can change project settings.</p></div>
   const one = (c: ReviewCode, p: Partial<ReviewCode>) => edit({ codes: project.codes.map(x => x.code === c.code ? { ...x, ...p } : x) })
   const addCode = () => {
     const v = code.trim().toUpperCase()
@@ -56,19 +56,9 @@ export function Settings() {
   const num = (key: 'reviewDays' | 'resubmitDays' | 'remindDays', title: string, help: string) => <Row label={title} help={help}><input type="number" min={1} max={90} value={project[key]} onChange={e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 90) edit({ [key]: n }) }} /></Row>
   const open = (s: Section) => { setSection(s); setErr(''); setCode(''); setLabel(''); setEmail(''); setCompany(''); top.current?.closest('main')?.scrollTo(0, 0) }
   return <div className="settings" ref={top}>
-    <div className="settings-top"><div className="head"><h1>Project settings</h1><span>Administrator only</span></div>
+    <div className="settings-top"><div className="head"><h1>Settings</h1><span>Administrator only</span></div>
     <div className="settings-tabs" role="tablist" aria-label="Project settings sections">{sections.map(s => <button key={s} role="tab" aria-selected={section === s} onClick={() => open(s)}>{s}</button>)}</div></div>
     <section className="card" role="tabpanel" aria-label={section}>
-      {section === 'General' && <><h2>Project information</h2><p>Select a value to change it.</p>
-        <div className="entry">
-          <Text label="Project name" value={project.name} change={name => edit({ name })} />
-          <Text label="Client name" value={project.client} change={client => edit({ client })} />
-          <Text label="Owner" value={project.owner} change={owner => edit({ owner })} />
-        </div>
-        <div className="entry">
-          <Text label="Service" value={project.service} change={service => edit({ service })} />
-          <Text label="Location" value={project.place} change={place => edit({ place })} />
-        </div></>}
       {section === 'Disciplines' && <><div className="cardhead"><div><h2>Project disciplines</h2><p>A tick means the discipline is active. Only a discipline without documents or transmittals can be deleted.</p></div></div>
         <div className="discipline-table-panel"><div className="discipline-table-scroll">
           {project.disciplines.slice(disciplinePage * disciplinePageSize, (disciplinePage + 1) * disciplinePageSize).map(d => { const n = docs.filter(x => x.discipline === d.name).length; return <div key={d.id} className="entry disc">
