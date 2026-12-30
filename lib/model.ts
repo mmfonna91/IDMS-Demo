@@ -136,8 +136,8 @@ const REVISION_SEQUENCES: Record<Purpose, string[]> = { IFA: ['0', '1', '2', '3'
 
 export const PROJECTS: Project[] = [
   { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG['2625'], documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
-  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]), disciplines: DISCIPLINE_CONFIG.DEMO2, revisionSequences: REVISION_SEQUENCES },
-  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, revisionSequences: REVISION_SEQUENCES },
+  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]), disciplines: DISCIPLINE_CONFIG.DEMO2, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
+  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING, revisionSequences: REVISION_SEQUENCES },
 ]
 export const ME = 'docont@miceenjinering.com'
 /** Sample accounts, named by job so that no real person appears.
