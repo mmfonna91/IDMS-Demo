@@ -46,7 +46,7 @@ export function Projects() {
       </details>}
     </li>)}</ul>
     {!rows.length && <p className="project-empty">No projects match your search.</p>}
-    {rows.length > pageSize && <nav className="project-pager" aria-label="Project pages"><span>Showing {(Math.min(page,pageCount)-1)*pageSize+1}–{Math.min(page,pageCount)*pageSize} of {rows.length} projects</span><div><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button><b>Page {Math.min(page,pageCount)} of {pageCount}</b><button disabled={page>=pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))}>Next</button></div></nav>}
+    {<nav className="project-pager" aria-label="Project pages"><span>Showing {rows.length ? (Math.min(page,pageCount)-1)*pageSize+1 : 0}–{Math.min(page,pageCount)*pageSize} of {rows.length} projects</span><div><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button><b>Page {Math.min(page,pageCount)} of {pageCount}</b><button disabled={page>=pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))}>Next</button></div></nav>}
     <dialog ref={dialog} className="project-dialog" onClose={()=>setEditing(null)}>
       <header><h2>Edit project information</h2><button className="link" onClick={()=>dialog.current?.close()}>Close</button></header>
       <div className="dlg project-form">
