@@ -20,24 +20,23 @@ const ICONS: Record<string, string> = {
 }
 const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={ICONS[n]} fill="currentColor" fillRule="evenodd" /></svg>
 
-const Where = ({ project: p }: State) => <div className="where"><b>{p.name}</b>{p.code === '2625' && <span>Project no. {p.code}</span>}<span>Client: {p.client}</span><span>{p.code === '2625' ? 'Sample numbers and dates' : 'Sample documents and dates'}</span><A to="/projects">Change project</A></div>
+const Where = ({ project: p }: State) => <section className="where"><div className="where-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h6l2 2h9v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z" /></svg> EDMS</div><b>{p.name}</b><span>Project no. {p.code}</span><span>Client: {p.client}</span><span>Owner: {p.owner}</span><A to="/projects">Change project</A></section>
 
 function Side({ onPick, ...s }: State & { onPick: () => void }) {
-  const [open, setOpen] = useState(true), { docon } = useUser(), due = useCount(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
+  const [open, setOpen] = useState(false), { docon } = useUser(), due = useCount(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
   const sub = (to: string, label: string, count: number) => <A to={to}>{label}{count > 0 && <span>{count}</span>}</A>
   const link = (to: string, icon: string, label: string) => <A to={to}><Icon n={icon} />{label}</A>
   return <nav aria-label="Main" onClick={e => { if ((e.target as Element).closest('a')) onPick() }}>
     <Where {...s} />
     {link('/home', 'dashboard', 'Dashboard')}
-    {link('/documents', 'documents', 'Document status')}
-    {docon && <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
-    {docon && open && <div className="sub">
+    {link('/documents', 'documents', 'Deliverables')}
+    {<button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
+    {open && <div className="sub">
       {sub('/transmittals/in', 'Transmittal in', n(t => t.status === 'FYI'))}
       {sub('/transmittals/out', 'Transmittal out', n(t => t.status === 'Sent'))}
-      {sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
+      {docon && sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
     </div>}
-    {docon && link('/settings', 'settings', 'Project settings')}
-    <p>{s.project.code === '2625' ? 'Real document titles. Numbers, dates and responsible people are invented samples.' : 'Documents, dates and statuses are invented samples'}</p>
+    {docon && link('/settings', 'settings', 'Settings')}
   </nav>
 }
 
@@ -45,7 +44,7 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
 const useCount = () => { const { data } = useProjects(), user = useUser(); return Object.values(data.projects).reduce((n, s) => n + reminders(s, user).length, 0) }
 const Bell = () => { const { docon } = useUser(), n = useCount(); return <A to="/reminders" className="bell" title={`${docon ? 'All documents' : 'Your documents'} due soon or overdue, in all projects`}><Icon n="bell" /><span className="name">Reminders</span> <b>{n}</b></A> }
 
-const DOCON_ONLY = { '/transmittals': 'Transmittals', '/settings': 'Project settings' }
+const DOCON_ONLY = { '/transmittals/drafts': 'Drafts', '/transmittals/new': 'New transmittal', '/settings': 'Project settings' }
 const DoconOnly = ({ name }: { name: string }) => <><div className="head"><h1>{name}</h1></div><p>Only Document Control can open this page.</p><p><A to="/documents">Go to document status</A></p></>
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -67,7 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <header className="top">
       <div className="corner">
         {state && !choosing && <button className="burger" aria-label="Show or hide the menu" onClick={() => setOpen(o => !(o ?? !matchMedia('(max-width:900px)').matches))}><i /><i /><i /></button>}
-        <A to={state ? '/home' : '/projects'} className="brand" aria-label="IDMS home"><Logo /></A>
+        <A to={state ? '/home' : '/projects'} className="brand" aria-label="EDMS home"><Logo /></A>
       </div>
       {choosing || !state ? <span className="where" /> : <Where {...state} />}
       <Bell />

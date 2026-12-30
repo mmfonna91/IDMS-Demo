@@ -1,6 +1,6 @@
-# IDMS web (tampilan)
+# EDMS web (tampilan)
 
-Tampilan IDMS untuk MiCE sebagai konsultan, dengan client sebagai pemeriksa dokumen. Dibuat dalam Next.js, React, dan TypeScript, dengan data contoh. Belum ada server: tidak ada login, penyimpanan, atau pengiriman yang sebenarnya, dan isi file tidak diunggah. Unduh Excel berfungsi penuh. Data kembali ke awal saat halaman dimuat ulang.
+Tampilan EDMS untuk MiCE sebagai konsultan, dengan client sebagai pemeriksa dokumen. Dibuat dalam Next.js, React, dan TypeScript, dengan data contoh. Belum ada server: tidak ada login, penyimpanan, atau pengiriman yang sebenarnya, dan isi file tidak diunggah. Unduh Excel berfungsi penuh. Data kembali ke awal saat halaman dimuat ulang.
 
 ## Menjalankan
 Perlu Node.js 22.18 atau lebih baru.
