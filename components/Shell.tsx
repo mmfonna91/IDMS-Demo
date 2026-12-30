@@ -67,7 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <header className="top">
       <div className="corner">
         {state && !choosing && <button className="burger" aria-label="Show or hide the menu" onClick={() => setOpen(o => !(o ?? !matchMedia('(max-width:900px)').matches))}><i /><i /><i /></button>}
-        <A to={state ? '/home' : '/projects'} className="brand" aria-label="EDMS home"><Logo /></A>
+        <A to={state ? '/home' : '/projects'} className="brand" aria-label="EDMS home"><Logo />{choosing && <span className="brand-product"><b>EDMS</b><small>Document Control</small></span>}</A>
       </div>
       {choosing || !state ? <span className="where" /> : <Where {...state} />}
       <Bell />
