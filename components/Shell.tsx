@@ -29,7 +29,6 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
   return <nav aria-label="Main" onClick={e => { if ((e.target as Element).closest('a')) onPick() }}>
     <Where {...s} />
     {link('/home', 'dashboard', 'Dashboard')}
-    <A to="/reminders"><Icon n="calendar" />Reminders<b className="count">{due}</b></A>
     {link('/documents', 'documents', 'Document status')}
     {docon && <button className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><Icon n="transmittals" />Transmittals</button>}
     {docon && open && <div className="sub">
