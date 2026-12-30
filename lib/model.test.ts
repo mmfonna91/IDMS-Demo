@@ -126,9 +126,10 @@ test('people see their own reminders and Document Control sees all of them', () 
   }
 })
 
-test('only the two demo logins open the app', () => {
+test('the configured demo logins open the correct app roles', () => {
   assert.equal(signIn(' Docont@MiceEnjinering.com ', '12345'), 'docon')
-  assert.equal(signIn(USERS[1].email, '12345'), 'engineer')
+  assert.equal(signIn('mirza.fonna@miceenjinering.com', '12345'), 'engineer')
+  assert.equal(signIn('administrator', 'administrator'), 'administrator')
   assert.equal(signIn(USERS[1].email, '1234'), undefined)
   assert.equal(signIn(USERS[2].email, ''), undefined)
 })
