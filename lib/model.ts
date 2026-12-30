@@ -106,7 +106,7 @@ export const PURPOSES: Purpose[] = ['IFA', 'IFI', 'IFC']
 
 /** Checks an upload against DOCNO_REV_STATUS.pdf or .zip and the project document list. An empty discipline accepts every discipline. */
 export function readFileName(file: string, docs: Doc[], discipline: string, taken: string[]): { item: Omit<Item, 'due' | 'remark'> } | { error: string } {
-  const m = /^([^_]+)_([0-9]+[A-Z]?)_([A-Z]{3})\.(pdf|zip)$/i.exec(file)
+  const m = /^([^_]+)_([A-Z0-9]+)_([A-Z]{3})\.(pdf|zip)$/i.exec(file)
   if (!m) return { error: 'Name must be DOCNO_REV_STATUS.pdf or DOCNO_REV_STATUS.zip' }
   const no = m[1].toUpperCase(), rev = m[2].toUpperCase(), purpose = m[3].toUpperCase() as Purpose
   if (!PURPOSES.includes(purpose)) return { error: `Status ${purpose} is not IFA, IFI or IFC` }
@@ -177,7 +177,7 @@ export const draft = (p: Project, discipline: string, more: Partial<Transmittal>
 })
 export const subjectFor = (p: Project, d: string) => `${p.code} | ${d} documents`
 /** The next revision to submit for a document, without its file. */
-export const nextItem = (d: Doc, p: Project, due: string): Item => { const purpose = d.purpose || d.revs[0]?.purpose || 'IFA'; const configured = p.revisionSequences?.[purpose] || ['0', '1', '2', '3']; const sequence = configured[0] === '0' ? configured : ['0', ...configured.filter((v, i) => i > 0)]; return { file: '', docNo: d.no, title: d.title, rev: sequence[Math.min(d.revs.length, sequence.length - 1)] || String(d.revs.length), purpose, due, remark: '' } }
+export const nextItem = (d: Doc, p: Project, due: string): Item => { const purpose = d.purpose || d.revs[0]?.purpose || 'IFA'; const configured = p.revisionSequences?.[purpose] || ['0', '1', '2', '3']; const sequence = configured[0] === '0' ? configured : ['0', ...configured]; return { file: '', docNo: d.no, title: d.title, rev: sequence[Math.min(d.revs.length, sequence.length - 1)] || String(d.revs.length), purpose, due, remark: '' } }
 
 /** Puts items into one new draft per discipline, because a transmittal belongs to one discipline. */
 export function addDrafts(s: State, items: Item[], to: (discipline: string) => string): { state: State; ids: string[] } {
@@ -198,7 +198,7 @@ export function sendDraft(s: State, id: string): State {
     docs: s.docs.map(d => {
       const i = t.items.find(x => x.docNo === d.no)
       if (!i) return d
-      return { ...d, revs: [{ transmittal: no, prevDue: target(d, s.project), sent, rev: i.rev, purpose: i.purpose, due: i.due, file: i.file }, ...d.revs] }
+      return { ...d, purpose: i.purpose, revs: [{ transmittal: no, prevDue: target(d, s.project), sent, rev: i.rev, purpose: i.purpose, due: i.due, file: i.file }, ...d.revs] }
     }),
   }
 }
