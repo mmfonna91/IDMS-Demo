@@ -37,7 +37,6 @@ function Side({ onPick, ...s }: State & { onPick: () => void }) {
       {docon && sub('/transmittals/drafts', 'Drafts', n(t => t.status === 'Draft'))}
     </div>}
     {docon && link('/settings', 'settings', 'Settings')}
-    <p>{s.project.code === '2625' ? 'Real document titles. Numbers, dates and responsible people are invented samples.' : 'Documents, dates and statuses are invented samples'}</p>
   </nav>
 }
 
