@@ -286,3 +286,10 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .frame>nav>a[aria-current] svg,.frame>nav .fold[aria-expanded=true] svg{color:var(--blue)}
 .frame>nav p{margin-top:auto;padding:18px 22px;border-top:1px solid var(--line);font-size:.9rem;line-height:1.5}
 @media(max-width:900px){.frame>nav .where{display:grid;margin:14px 16px;padding:18px 20px}.frame>nav>a,.frame>nav>.fold{min-height:56px}}
+
+/* Keep the Dashboard title and KPI summary together while dashboard content scrolls. */
+.dc-dashboard-sticky{position:sticky;top:0;z-index:6;background:var(--bg);padding-bottom:2px}
+.dc-dashboard-sticky .dc-dashboard-head{position:static;margin-bottom:8px;padding-top:20px}
+.dc-dashboard-sticky .dc-dashboard-head::after{display:none}
+.dc-dashboard-sticky .dc-kpis{margin-top:4px;margin-bottom:12px}
+@media(max-height:480px){.dc-dashboard-sticky{position:static}}
