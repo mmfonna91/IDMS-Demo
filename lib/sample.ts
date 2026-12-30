@@ -52,7 +52,7 @@ export function sampleState(project: Project): State {
   for (const [d, titles] of Object.entries(TITLES[project.code])) titles.forEach((title, i) => {
     const doc: Doc = {
       no: `${project.prefix}-${DISCIPLINES[d]}-${kind(title)}-${String(i + 1).padStart(4, '0')}`,
-      ownNo: `MC-${1200 + n}`, title, discipline: d, pic: PIC[d], plan: addDays(now, -150 + (i % 5) * 7), revs: [],
+      ownNo: `MC-${1200 + n}`, title, discipline: d, pic: USERS.some(u => u.id === PIC[d]) ? PIC[d] : 'engineer', plan: addDays(now, -150 + (i % 5) * 7), revs: [],
     }
     docs.push(doc)
     const last = codes[n % codes.length], rounds = n % 9 === 8 ? 0 : 1 + (n % 3)
