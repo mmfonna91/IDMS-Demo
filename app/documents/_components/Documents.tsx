@@ -17,7 +17,7 @@ function Revisions({ doc }: { doc: Doc }) {
     const link = (no?: string) => { const t = trns.find(x => x.no === no); return t ? <A to={`/transmittals/${t.id}`}>{no}</A> : no }
     const all: Col<Revision>[] = [
       { key: 'rev', label: 'Rev', width: 50, get: r => r.rev, cell: r => <b>{r.rev}</b> },
-      { key: 'purpose', label: 'Status', width: 70, get: r => r.purpose },
+      { key: 'purpose', label: 'Purpose', width: 70, get: r => r.purpose },
       { key: 'code', label: 'Code', width: 64, get: r => r.code || '', cell: r => <CodeTag v={r.code} /> },
       { key: 'trn', label: 'Transmittal no.', width: 200, get: r => r.transmittal, cell: r => link(r.transmittal) },
       { key: 'prev', label: 'Previous due', width: 112, get: r => fmt(r.prevDue), sort: r => r.prevDue, wide: true },
@@ -40,7 +40,7 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
   return [
     { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
     { key: 'title', label: 'Document title', width: 290, get: d => d.title },
-    { key: 'state', label: 'Position', width: 140, get: state, cell: d => <Tag v={state(d)} />, options: STATES },
+    { key: 'state', label: 'Status', width: 140, get: state, cell: d => <Tag v={state(d)} />, options: STATES },
     { key: 'code', label: 'Code', width: 84, get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} />, options: codes.map(c => c.code) },
     { key: 'next', label: 'Target submit', width: 118, get: d => fmt(target(d, p)), sort: d => target(d, p) || '9999' },
     { key: 'dv', label: 'Reminder', width: 112, get: left, cell: d => <Late v={left(d)} />, sort: d => target(d, p) ? daysBetween(today(), target(d, p)) : 99999 },
@@ -64,7 +64,7 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
   ]
 }
 const STATES: DocState[] = ['Open consultant', 'Open client', 'Ready for final', 'Not submitted']
-const GROUPS = [['disc', 'Discipline'], ['state', 'Position'], ['pic', 'Responsible'], ['code', 'Review code'], ['purpose', 'Status']]
+const GROUPS = [['disc', 'Discipline'], ['state', 'Status'], ['pic', 'Responsible'], ['code', 'Review code'], ['purpose', 'Purpose']]
 
 export function Documents() {
   const { data, put } = useProjects()
