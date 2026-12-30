@@ -3,8 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { reminders, type State } from '@/lib/model.ts'
 import { Logo, Menu } from './bits.tsx'
 import { A, useNav, useProjects, useUser } from '@/lib/store.tsx'
-import { Login } from '@/screens/Login.tsx'
-import { Projects } from '@/screens/Projects.tsx'
+import { Login } from '@/app/_components/Login.tsx'
+import { Projects } from '@/app/projects/_components/Projects.tsx'
 
 export const PENDING: Record<string, string> = { password: 'Change password' }
 
