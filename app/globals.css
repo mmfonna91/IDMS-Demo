@@ -459,3 +459,10 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 /* Search field spans the same content width as the project list frame. */
 .project-sticky .project-tools{width:100%;display:flex;align-items:center}
 .project-search{width:100%;max-width:none;box-sizing:border-box}
+
+
+/* Align the search field with the folder and project-information columns. */
+.project-sticky .project-tools{display:grid;grid-template-columns:clamp(58px,5vw,72px) minmax(220px,1.55fr) repeat(3,minmax(125px,.8fr)) 22px;gap:clamp(8px,1vw,16px);width:100%}
+.project-search{grid-column:1 / span 2;width:100%;max-width:none}
+@media(max-width:1050px){.project-sticky .project-tools{grid-template-columns:54px minmax(150px,1fr) repeat(3,minmax(90px,.7fr)) 18px}}
+@media(max-width:760px){.project-sticky .project-tools{display:flex}.project-search{width:100%}}
