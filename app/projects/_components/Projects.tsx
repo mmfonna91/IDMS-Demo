@@ -3,10 +3,10 @@ import { useMemo, useRef, useState } from 'react'
 import { docState, isLate, type Project, type State } from '@/lib/model.ts'
 import { useNav, useProjects, useUser } from '@/lib/store.tsx'
 
-const count = ({ docs, project, project: { codes } }: State) => [
-  ['Documents', docs.length],
-  ['Open consultant', docs.filter(d => docState(d, codes) === 'Open consultant').length],
-  ['Overdue', docs.filter(d => isLate(d, project)).length],
+const count = (s: State) => [
+  ['Documents', s.docs.length],
+  ['Open consultant', s.docs.filter(d => docState(d, s.project.codes) === 'Open consultant').length],
+  ['Overdue', s.docs.filter(d => isLate(d, s.project)).length],
 ] as const
 
 export function Projects() {
