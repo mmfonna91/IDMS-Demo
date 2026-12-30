@@ -53,7 +53,7 @@ export function Projects() {
     <div className="project-sticky">
     <div className="head projects-heading"><h1>Choose a project</h1></div>
     <div className="project-tools"><label className="project-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg><input value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}} placeholder="Search project (name, number, client, location)" aria-label="Search projects"/></label></div></div>
-    <ul className="projects project-cards">{visibleRows.map(s => <li key={s.project.code}>
+    <section className="project-list-frame"><h2 className="project-list-title">Project List</h2><ul className="projects project-cards">{visibleRows.map(s => <li key={s.project.code}>
       <button className="project-select" onClick={() => { choose(s.project.code); go(next) }}>
         <span className="project-folder" aria-hidden><svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4H10l2 2h6.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3 9h18"/></svg></span>
         <span className="who"><b>{s.project.name}</b><span>{s.project.service}{s.project.service && s.project.place ? ', ' : ''}{s.project.place}</span><span>{s.project.code ? <>Project no. {s.project.code} <i>|</i> </> : null}Client: {s.project.client}</span></span>
@@ -71,7 +71,7 @@ export function Projects() {
     </li>)}</ul>
     {!rows.length && <p className="project-empty">No projects match your search.</p>}
     {<nav className="project-pager" aria-label="Project pages"><span>Showing {rows.length ? (Math.min(page,pageCount)-1)*pageSize+1 : 0}–{Math.min(page,pageCount)*pageSize} of {rows.length} projects</span><div><button disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Previous</button><b>Page {Math.min(page,pageCount)} of {pageCount}</b><button disabled={page>=pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))}>Next</button></div></nav>}
-    <dialog ref={dialog} className="project-dialog" onClose={()=>setEditing(null)}>
+    </section><dialog ref={dialog} className="project-dialog" onClose={()=>setEditing(null)}>
       <header><h2>Edit project information</h2><button className="link" onClick={()=>dialog.current?.close()}>Close</button></header>
       <div className="dlg project-form">
         {([['Project name','name'],['Service','service'],['Location','place'],['Client','client'],['Owner','owner']] as const).map(([label,key])=><label key={key}><span>{label}</span><input value={String(draft[key]??'')} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}/></label>)}
