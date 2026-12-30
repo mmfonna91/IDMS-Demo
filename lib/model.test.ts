@@ -63,9 +63,20 @@ test('changing the effect of a review code moves its documents', () => {
 })
 test('bulk items become one draft per discipline', () => {
   const picked = ['Process', 'Instrument', 'Process'].map(d => s.docs.find(x => x.discipline === d)!)
-  const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, today())), d => `${d}@x.example`)
+  const { state, ids } = addDrafts(s, picked.map(d => nextItem(d, s.project, today())), d => `${d}@x.example`)
   assert.equal(ids.length, 2)
   assert.deepEqual(ids.map(id => state.trns.find(t => t.id === id)!.items.length), [2, 1])
+})
+test('new deliverables start at Rev 0 and follow the configured purpose sequence', () => {
+  const p = { ...PROJECTS[0], revisionSequences: { IFA: ['0', '1', '2', '3'], IFI: ['0', '2', '2', '3'], IFC: ['0', 'A', 'B', 'C', 'D'] } }
+  const fresh = { no: 'NEW-001', ownNo: '', title: 'New deliverable', discipline: 'Process', pic: 'engineer', plan: '', purpose: 'IFI' as const, revs: [] }
+  assert.equal(nextItem(fresh, p, today()).rev, '0')
+  const afterFirst = { ...fresh, revs: [{ transmittal: 'T1', prevDue: '', sent: today(), rev: '0', purpose: 'IFI' as const, due: today(), file: '' }] }
+  assert.equal(nextItem(afterFirst, p, today()).rev, '2')
+  const afterSecond = { ...afterFirst, revs: [{ ...afterFirst.revs[0], rev: '2' }, afterFirst.revs[0]] }
+  assert.equal(nextItem(afterSecond, p, today()).rev, '2')
+  const letters = { ...fresh, purpose: 'IFC' as const }
+  assert.equal(nextItem(letters, p, today()).rev, '0')
 })
 test('bulk sample files are valid except the last', () => {
   for (const p of PROJECTS) { const { docs } = sampleState(p); assert.deepEqual(sampleFiles({ docs, project: p }, '').map(f => 'item' in readFileName(f, docs, '', [])).filter(x => !x).length, 1) }
