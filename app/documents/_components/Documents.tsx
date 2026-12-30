@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { arrange, DataTable, type Col } from '@/components/DataTable.tsx'
 import { CodeTag, Dialog, Late, Menu, Tag } from '@/components/bits.tsx'
-import { addDays, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLate, nameOf, nextItem, PURPOSES, reminders, target, today, VIEW, type Doc, type DocState, type Project, type Revision, type View, USERS } from '@/lib/model.ts'
+import { addDays, addDrafts, daysBetween, delay, DISCIPLINES, docState, dueText, fmt, isLate, nameOf, nextItem, PURPOSES, reminders, target, today, VIEW, type Doc, type DocState, type Project, type Revision, type View, type State, USERS } from '@/lib/model.ts'
 import { Dates } from '@/app/documents/_components/Dates.tsx'
 import { A, useNav, useProjects, useStore, useUser } from '@/lib/store.tsx'
 import { download, workbook } from '@/lib/xlsx.ts'
-import { addDrafts, leadOf } from '@/lib/sample.ts'
+import { leadOf } from '@/lib/sample.ts'
 
 const days = (v: string) => v.startsWith('Delay') ? Number(v.slice(6)) : v ? 0 : -1
 const review = (r?: Revision) => r ? delay(r.due, r.responded) : ''
@@ -36,11 +36,11 @@ function Revisions({ doc }: { doc: Doc }) {
   return <><p>{doc.title}</p><Dates key={`${doc.no}|${doc.revs.length}`} doc={doc} /><h3>Revisions</h3><DataTable id="revisions" cols={cols} rows={doc.revs} rowKey={r => r.rev} filters={false} empty="This document has not been submitted yet." /></>
 }
 
-const columns = (p: Project, makers: string[]): Col<Doc>[] => {
+const columns = (p: Project, makers: string[], docon: boolean, onEdit: (d: Doc) => void, onPurposeChange: (d: Doc, purpose: Doc['purpose']) => void): Col<Doc>[] => {
   const { codes } = p, state = (d: Doc) => docState(d, codes), left = (d: Doc) => dueText(target(d, p), p)
   const all: Col<Doc>[] = [
     { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <span className="docno open">{d.no}</span> },
-    { key: 'edit', label: 'Edit', width: 64, get: () => '', cell: d => docon ? <button className="link" onClick={e => { e.stopPropagation(); startEdit(d) }}>Edit</button> : '' },
+    { key: 'edit', label: 'Edit', width: 64, get: () => '', cell: d => docon ? <button className="link" onClick={e => { e.stopPropagation(); onEdit(d) }}>Edit</button> : '' },
     { key: 'title', label: 'Document title', width: 290, get: d => d.title },
     { key: 'state', label: 'Status', width: 140, get: state, options: STATES },
     { key: 'code', label: 'Code', width: 84, get: d => d.revs[0]?.code || '', cell: d => <CodeTag v={d.revs[0]?.code} />, options: codes.map(c => c.code) },
@@ -49,7 +49,7 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
     { key: 'resp', label: 'Last received', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '' },
     { key: 'pic', label: 'Responsible', width: 160, get: d => nameOf(d.pic), options: USERS.map(u => u.name) },
     { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || (d.purpose ? '0' : '') },
-    { key: 'purpose', label: 'Purpose', width: 84, get: d => d.revs[0]?.purpose || d.purpose || '', cell: d => docon && !d.revs.length ? <select aria-label={`Purpose for ${d.no}`} value={d.purpose || ''} onClick={e => e.stopPropagation()} onChange={e => set(s => ({ ...s, docs: s.docs.map(x => x.no === d.no ? { ...x, purpose: e.target.value as Doc['purpose'] } : x) }))}><option value="">Select</option>{PURPOSES.filter(x => x !== 'IFC').map(x => <option key={x}>{x}</option>)}</select> : <Tag v={d.revs[0]?.purpose || d.purpose || ''} />, options: PURPOSES },
+    { key: 'purpose', label: 'Purpose', width: 84, get: d => d.revs[0]?.purpose || d.purpose || '', cell: d => docon && !d.revs.length ? <select aria-label={`Purpose for ${d.no}`} value={d.purpose || ''} onClick={e => e.stopPropagation()} onChange={e => onPurposeChange(d, e.target.value as Doc['purpose'])}><option value="">Select</option>{PURPOSES.filter(x => x !== 'IFC').map(x => <option key={x}>{x}</option>)}</select> : <Tag v={d.revs[0]?.purpose || d.purpose || ''} />, options: PURPOSES },
     { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
     { key: 'by', label: 'Prepared by', width: 140, get: d => d.by || 'MiCE', options: ['MiCE', ...makers] },
     { key: 'trn', label: 'Transmittal no.', width: 200, get: d => d.revs[0]?.transmittal || '', wide: true },
@@ -76,7 +76,7 @@ export function Documents() {
   const [sel, setSel] = useState<string[]>([]), [open, setOpen] = useState(data.open || ''), [name, setName] = useState(''), [adding, setAdding] = useState(false), [newTitle, setNewTitle] = useState(''), [newDisc, setNewDisc] = useState(project.disciplines[0]?.name || ''), [newPurpose, setNewPurpose] = useState<'IFA' | 'IFI'>('IFA'), [newPic, setNewPic] = useState('engineer'), [newPlan, setNewPlan] = useState(''), [newError, setNewError] = useState(''), [editing, setEditing] = useState(''), [editTitle, setEditTitle] = useState(''), [editDisc, setEditDisc] = useState(''), [editPurpose, setEditPurpose] = useState<'IFA' | 'IFI'>('IFA'), [editPic, setEditPic] = useState(''), [editPlan, setEditPlan] = useState(''), [editError, setEditError] = useState('')
   useEffect(() => { if (data.open) put({ open: undefined }) }, [data.open, put])
   const user = useUser(), { docon } = user, makers = useMemo(() => [...new Set(docs.flatMap(d => d.by || []))], [docs])
-  const cols = useMemo(() => columns(project, makers).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon])
+  const cols = useMemo(() => columns(project, makers, docon, startEdit, (d, purpose) => set(s => ({ ...s, docs: s.docs.map(x => x.no === d.no ? { ...x, purpose } : x) }))).filter(c => (docon || c.key !== 'trn') && (makers.length || c.key !== 'by')), [project, makers, docon, docs])
   const edit = (p: Partial<View>) => set(s => ({ ...s, view: { ...s.view, ...p } }))
   const base = useMemo(() => (view.when === 'due' ? reminders({ docs, project }, user) : docs).filter(d => (view.when !== 'late' || isLate(d, project)) && `${d.no} ${d.title} ${d.ownNo}`.toLowerCase().includes(view.q.toLowerCase())), [docs, project, user, view.when, view.q])
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
