@@ -407,3 +407,14 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-folder{display:flex;align-items:center;justify-content:center;align-self:center;justify-self:center;width:56px;height:56px;padding:0;margin:0;line-height:0;transform:none}
 .project-folder svg{display:block;flex:none;width:36px;height:36px;margin:0;transform:translateY(2px)}
 .projects.project-cards .project-select{min-height:78px;height:78px;padding:7px 16px}
+
+/* Final chooser refinements: compact search, vertically centered folder, remove view switcher. */
+.project-sticky .project-tools{display:flex;align-items:center;justify-content:flex-start;margin:6px 0 10px}
+.project-search{width:min(100%,560px);height:44px;min-height:44px;padding:0 14px;border-radius:10px;gap:10px}
+.project-search input{height:42px;min-height:42px;font-size:.9rem}
+.project-search>svg{width:21px;height:21px;flex-basis:21px}
+.project-view{display:none!important}
+.projects.project-cards .project-select{align-items:center}
+.project-folder{align-self:center;justify-self:center;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:56px;height:56px;margin:auto;line-height:0}
+.project-folder svg{display:block;flex:none;width:36px;height:36px;margin:0}
+@media(max-width:1050px){.project-search{width:min(100%,480px);height:42px;min-height:42px}.project-search input{height:40px;min-height:40px}}
