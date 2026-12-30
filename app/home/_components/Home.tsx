@@ -1,5 +1,5 @@
 'use client'
-import { docState, dueText, fmt, isLate, reminders, target, today, daysBetween, type DocState } from '@/lib/model.ts'
+import { docState, fmt, isLate, reminders, target, today, daysBetween, VIEW, type DocState } from '@/lib/model.ts'
 import { useNav, useStore, useUser } from '@/lib/store.tsx'
 
 const CATEGORIES = [
@@ -12,11 +12,12 @@ const CATEGORIES = [
 const shortDate = (s: string) => s ? fmt(s) : '—'
 const percent = (n: number, total: number) => total ? (n / total * 100).toFixed(1) + '%' : '0.0%'
 export function Home() {
-  const { docs, trns, project } = useStore(), { go } = useNav(), user = useUser()
+  const { docs, trns, project, set } = useStore(), { go } = useNav(), user = useUser()
   const states = docs.map(d => ({ doc: d, state: docState(d, project.codes) }))
   const count = (s: DocState) => states.filter(x => x.state === s).length
   const notSubmitted = count('Not submitted'), submitted = count('Open consultant'), underReview = count('Open client'), approved = count('Ready for final')
-  const rejected = docs.filter(d => d.revs[0]?.code && !project.codes.find(c => c.code === d.revs[0].code)?.closes).length
+  const rejected = docs.filter(d => d.revs[0]?.code && /revise|resubmit|reject/i.test(project.codes.find(c => c.code === d.revs[0].code)?.label || '')).length
+  const submitted = Math.max(0, count('Open consultant') - rejected)
   const total = docs.length
   const pie = [
     { label: 'Not Submitted', value: notSubmitted, color: '#aeb4ba' },
@@ -30,7 +31,7 @@ export function Home() {
   const arcs = pie.map(p => { const length = p.value / sum * 100; const item = { ...p, length, offset }; offset += length; return item })
   const current = today(), monthStart = current.slice(0, 8) + '01'
   const planned = docs.filter(d => target(d, project) >= monthStart && target(d, project) <= current.slice(0, 7) + '-31').length
-  const actual = docs.filter(d => d.revs[0]?.sent >= monthStart && d.revs[0]?.sent <= current).length
+  const actual = trns.filter(t => t.dir === 'Consultant to client' && t.status !== 'Draft' && t.sent >= monthStart && t.sent <= current).reduce((n, t) => n + t.items.length, 0)
   const upcoming = docs.filter(d => { const t = target(d, project); return t && daysBetween(current, t) >= 0 && daysBetween(current, t) <= 7 }).length
   const overdue = docs.filter(d => isLate(d, project)).length
   const todo = reminders({ docs, project }, user).slice(0, 5)
@@ -43,7 +44,7 @@ export function Home() {
     ['Approved', approved, percent(approved, total), 'Ready for final'],
     ['Rejected / Revise', rejected, percent(rejected, total), 'Open consultant'],
   ] as const
-  const openState = (s: DocState) => { window.dispatchEvent(new CustomEvent('idms-dashboard-filter', { detail: s })); go('/documents') }
+  const openState = (s: DocState) => { set(x => ({ ...x, view: { ...VIEW, state: s } })); go('/documents') }
   return <>
     <div className="head dc-dashboard-head"><div><h1>Dashboard</h1><p>Document Control Monitoring</p></div><div className="dc-updated">Last updated: {fmt(current)} <button aria-label="Refresh dashboard" onClick={() => window.location.reload()}>↻</button></div></div>
     <section className="dc-kpis">{cards.map(([label, value, rate, filter], i) => <button key={label} className={`dc-kpi dc-kpi-${i}`} onClick={() => filter === 'all' ? go('/documents') : openState(filter as DocState)}><span>{label}</span><strong>{value.toLocaleString()}</strong>{rate && <small>{rate}</small>}</button>)}</section>
@@ -71,7 +72,7 @@ export function Home() {
       </section>
       <section className="dc-panel dc-pending-panel">
         <div className="dc-panel-head"><h2>Pending Actions ({reminders({ docs, project }, user).length})</h2><button className="link" onClick={() => go('/reminders')}>View All</button></div>
-        <div className="dc-table-wrap"><table className="dc-data-table"><thead><tr><th>No.</th><th>Document No.</th><th>Document Title</th><th>Action</th><th>Due Date</th><th>Days</th></tr></thead><tbody>{todo.map((d,i) => { const due=target(d,project), late=isLate(d,project), action=docState(d,project.codes)==='Not submitted'?'Submit':docState(d,project.codes)==='Open consultant'?'Resubmission':'Review'; const n=due?daysBetween(current,due):0; return <tr key={d.no} onClick={() => { go('/documents') }}><td>{i+1}</td><td>{d.no}</td><td>{d.title}</td><td><span className={`dc-pill ${action.toLowerCase()}`}>{action}</span></td><td>{shortDate(due)}</td><td><span className={`dc-pill ${late?'red':'blue'}`}>{late?Math.abs(n):Math.max(0,n)}</span></td></tr> })}{!todo.length&&<tr><td colSpan={6} className="dc-empty">No pending actions</td></tr>}</tbody></table></div>
+        <div className="dc-table-wrap"><table className="dc-data-table"><thead><tr><th>No.</th><th>Document No.</th><th>Document Title</th><th>Action</th><th>Due Date</th><th>Days</th></tr></thead><tbody>{todo.map((d,i) => { const due=target(d,project), late=isLate(d,project), action=docState(d,project.codes)==='Not submitted'?'Submit':docState(d,project.codes)==='Open consultant'?'Resubmission':'Review'; const n=due?daysBetween(current,due):0; return <tr key={d.no} onClick={() => { set(x => ({ ...x, view: { ...VIEW, q: d.no } })); go('/documents') }}><td>{i+1}</td><td>{d.no}</td><td>{d.title}</td><td><span className={`dc-pill ${action.toLowerCase()}`}>{action}</span></td><td>{shortDate(due)}</td><td><span className={`dc-pill ${late?'red':'blue'}`}>{late?Math.abs(n):Math.max(0,n)}</span></td></tr> })}{!todo.length&&<tr><td colSpan={6} className="dc-empty">No pending actions</td></tr>}</tbody></table></div>
       </section>
       <section className="dc-panel dc-transmittal-panel">
         <div className="dc-panel-head"><h2>Recent Transmittals</h2><button className="link" onClick={() => go('/transmittals/in')}>View All</button></div>
