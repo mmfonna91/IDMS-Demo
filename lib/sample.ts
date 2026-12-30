@@ -2,43 +2,13 @@ import { addDays, DISCIPLINES, DOCON, draft, ME, PROJECTS, subjectFor, target, t
 
 /** Invented documents that fit each project's scope. Replace this module with API calls when the server exists. */
 const TITLES: Record<string, Record<string, string[]>> = {
-  DEMO1: {
-    Process: ['Process flow diagram, fuel gas system', 'P&ID, fuel gas metering skid', 'P&ID, lube oil system', 'P&ID, cooling water system', 'Heat and mass balance', 'Line list', 'Process datasheet, fuel gas filter', 'Operating philosophy', 'Utility consumption list'],
-    'Mechanical rotating': ['Datasheet for lube oil pump', 'Datasheet for cooling water pump', 'Datasheet for starting air compressor', 'General arrangement, gas engine generator', 'Specification for centrifugal pump', 'Vibration test procedure'],
-    'Mechanical static': ['Calculation for lube oil storage tank', 'General arrangement, exhaust stack', 'Datasheet for radiator cooler', 'Datasheet for starting air receiver'],
-    Piping: ['Plot plan', 'Piping general arrangement, engine hall', 'Isometric drawings, fuel gas', 'Pipe support standard', 'Stress analysis report, exhaust gas duct', 'Piping material specification'],
-    Instrument: ['Instrument index', 'Datasheet for pressure regulator valve', 'Datasheet for pressure transmitter', 'Datasheet for flow transmitter', 'Datasheet for temperature gauge', 'Instrument hook-up drawing', 'Control system architecture diagram', 'Cause and effect diagram', 'Cable schedule, instrument'],
-  },
+  '2625': {},
   DEMO2: {
     Process: ['Process flow diagram, gas engine auxiliaries', 'P&ID, fuel gas treatment', 'P&ID, lube oil transfer', 'P&ID, engine cooling water', 'P&ID, compressed air system', 'Heat and mass balance', 'Line list', 'Operating philosophy'],
     'Mechanical rotating': ['General arrangement, gas engine 1 to 4', 'Datasheet for lube oil transfer pump', 'Datasheet for cooling water pump', 'Datasheet for instrument air compressor', 'Pump head calculation', 'Specification for rotating equipment'],
     'Mechanical static': ['Datasheet for lube oil tank', 'Datasheet for exhaust gas silencer', 'Tank thickness calculation', 'General arrangement, ventilation system'],
     Instrument: ['Instrument index', 'Datasheet for control valve', 'Datasheet for gas detector', 'Datasheet for level transmitter', 'Loop diagram, fuel gas', 'Instrument location layout', 'Input and output list'],
     Commissioning: ['Commissioning plan', 'Test procedure, fuel gas system', 'Test procedure, lube oil flushing', 'Test procedure, engine first start', 'Test procedure, reliability run'],
-  },
-  DEMO3: {
-    Process: ['Process flow diagram, produced water system', 'P&ID, produced water degassing', 'P&ID, produced water transfer pump', 'P&ID, tie-in to existing header', 'Mass balance, future water rate', 'Hydraulic calculation, transfer line', 'Process design basis', 'Control narrative', 'Relief load calculation'],
-    'Mechanical rotating': ['Datasheet for produced water transfer pump', 'General arrangement, pump skid', 'Specification for water injection pump'],
-    'Mechanical static': ['Datasheet for degassing vessel', 'Vessel thickness calculation', 'General arrangement, produced water tank', 'Nozzle load calculation'],
-    Piping: ['Plot plan, produced water area', 'Tie-in list', 'Isometric drawings, produced water', 'Stress analysis report, transfer line', 'Pipe support standard'],
-    Instrument: ['Instrument index', 'Datasheet for level transmitter', 'Datasheet for on-off valve', 'Datasheet for flow meter', 'Cause and effect diagram', 'Cable schedule, instrument'],
-    Electrical: ['Single line diagram, pump supply', 'Load list', 'Cable sizing calculation', 'Hazardous area layout'],
-  },
-  DEMO4: {
-    Process: ['Process flow diagram, regasification', 'P&ID, LNG feed pump', 'P&ID, LNG vaporizer', 'P&ID, boil-off gas handling', 'P&ID, gas metering and send-out', 'Heat and mass balance', 'Relief and blowdown philosophy', 'Line list'],
-    'Mechanical static': ['Datasheet for LNG vaporizer', 'Datasheet for boil-off gas heater', 'Datasheet for LNG buffer tank', 'General arrangement, regasification skid'],
-    Piping: ['Plot plan, regasification area', 'Piping material specification, cryogenic', 'Isometric drawings, LNG line', 'Stress analysis report, cryogenic line', 'Pipe support standard, cold service'],
-    Instrument: ['Instrument index', 'Datasheet for cryogenic control valve', 'Datasheet for gas detector', 'Datasheet for custody flow meter', 'Emergency shutdown logic diagram', 'Control system architecture diagram'],
-    Electrical: ['Single line diagram, 400 V', 'Load list', 'Earthing and lightning protection layout', 'Hazardous area layout'],
-    'Fire protection': ['Fire protection philosophy', 'P&ID, firewater system', 'Firewater demand calculation', 'Fire and gas detector layout'],
-  },
-  DEMO5: {
-    Process: ['Process flow diagram, liquefaction', 'P&ID, feed gas pretreatment', 'P&ID, refrigerant cycle', 'P&ID, LNG storage and loading', 'Heat and mass balance', 'Line list', 'Operating philosophy'],
-    'Mechanical rotating': ['Reconditioning specification, refrigerant compressor', 'Datasheet for LNG loading pump', 'Inspection report, relocated compressor'],
-    'Mechanical static': ['Reconditioning specification, cold box', 'Datasheet for feed gas filter', 'Remaining life calculation, existing vessel', 'General arrangement, LNG storage tank'],
-    Piping: ['Plot plan, relocated plant', 'Tie-in list', 'Isometric drawings, feed gas', 'Piping general arrangement, loading bay'],
-    Instrument: ['Instrument index', 'Replacement list, existing instruments', 'Datasheet for temperature transmitter', 'Datasheet for on-off valve', 'Cause and effect diagram'],
-    'Civil and structural': ['Foundation layout, cold box', 'Foundation calculation, compressor', 'Structural refurbishment drawing, pipe rack', 'Steel structure specification'],
   },
   DEMO6: {
     'Civil and structural': ['Foundation layout, substation 1', 'Pile and foundation calculation, substation 1', 'Steel structure drawing, substation 2', 'Reinforced concrete drawing, transformer yard', 'Fire wall drawing, transformer yard', 'Floor plan, service building 3', 'Elevation drawing, service building 3', 'Road and drainage layout', 'Structural design basis'],
