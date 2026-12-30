@@ -434,3 +434,12 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-actions-menu button>span{width:17px;text-align:center;color:#1768b3;font-size:1rem}
 @media(max-width:1050px){.projects.project-cards>li{padding-right:44px}.project-actions{right:8px}.project-actions>summary{width:34px;height:34px}}
 @media(max-width:760px){.projects.project-cards>li{padding-right:42px}.projects.project-cards .project-select{grid-template-columns:48px minmax(0,1fr) 0}.project-actions{right:7px}}
+
+/* Project chooser spacing: smaller search and more breathing room before results. */
+.project-sticky .project-tools{margin:8px 0 22px}
+.project-search{width:min(100%,360px);height:40px;min-height:40px;padding:0 11px;gap:8px;border-radius:8px}
+.project-search input{height:38px;min-height:38px;padding:3px 0;font-size:.84rem}
+.project-search>svg{width:18px;height:18px;flex:0 0 18px}
+.projects.project-cards{margin-top:0}
+.project-pager{margin-top:8px}
+@media(max-width:1050px){.project-search{width:min(100%,340px);height:40px;min-height:40px}.project-search input{height:38px;min-height:38px}}
