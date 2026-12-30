@@ -22,7 +22,7 @@ const Person = ({ label, value, project, change }: { label: string; value: strin
 
 export function Settings() {
   const { project, docs, trns, set } = useStore(), user = useUser(), top = useRef<HTMLDivElement>(null)
-  const [section, setSection] = useState<Section>('General'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(10), [userSearch, setUserSearch] = useState(''), [userRoleFilter, setUserRoleFilter] = useState('All')
+  const [section, setSection] = useState<Section>('General'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(10), [disciplinePage, setDisciplinePage] = useState(0), [disciplinePageSize, setDisciplinePageSize] = useState(10), [userSearch, setUserSearch] = useState(''), [userRoleFilter, setUserRoleFilter] = useState('All')
   const [code, setCode] = useState(''), [label, setLabel] = useState(''), [company, setCompany] = useState(''), [email, setEmail] = useState(''), [role, setRole] = useState<Role>('Internal'), [adding, setAdding] = useState(false), [err, setErr] = useState('')
   const edit = (p: Partial<Project>) => set(s => ({ ...s, project: { ...s.project, ...p } }))
   if (!user.docon) return <div className="settings"><h1>Project settings</h1><p>Only an administrator can change project settings.</p></div>
@@ -69,19 +69,26 @@ export function Settings() {
           <Text label="Service" value={project.service} change={service => edit({ service })} />
           <Text label="Location" value={project.place} change={place => edit({ place })} />
         </div></>}
-      {section === 'Disciplines' && <><h2>Project disciplines</h2><p>A tick means the discipline is active. Only a discipline without documents or transmittals can be deleted.</p>
-        {project.disciplines.map(d => { const n = docs.filter(x => x.discipline === d.name).length; return <div key={d.id} className="entry disc">
-          <input type="checkbox" aria-label={`${d.name} is active`} title={d.active ? 'Active' : 'Not active'} checked={d.active} onChange={e => updateDiscipline(d.id, { active: e.target.checked })} />
-          <div className="pair">
-            <Checked label="Discipline" value={d.name} save={v => checkDiscipline(d.id, 'name', v)} />
-            <Person label="PIC" value={d.pic} project={project} change={pic => updateDiscipline(d.id, { pic })} />
-            <Checked label="Code" value={d.code} save={v => checkDiscipline(d.id, 'code', v.toUpperCase())} />
-            <Person label="Reviewer" value={d.reviewer} project={project} change={reviewer => updateDiscipline(d.id, { reviewer })} />
-          </div>
-          {n ? <small>{n} docs</small> : <button className="link" aria-label={`Delete ${d.name}`} onClick={() => edit({ disciplines: project.disciplines.filter(x => x.id !== d.id) })}>Delete</button>}
-        </div> })}
-        <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={addDiscipline}>Add discipline</button></div></>}
-      {section === 'Users' && <><div className="cardhead"><h2>User list</h2><button className="main" onClick={() => { setAdding(true); setUserPage(0); setErr('') }}>Add user</button></div>
+      {section === 'Disciplines' && <><div className="cardhead"><div><h2>Project disciplines</h2><p>A tick means the discipline is active. Only a discipline without documents or transmittals can be deleted.</p></div></div>
+        <div className="discipline-table-panel"><div className="discipline-table-scroll">
+          {project.disciplines.slice(disciplinePage * disciplinePageSize, (disciplinePage + 1) * disciplinePageSize).map(d => { const n = docs.filter(x => x.discipline === d.name).length; return <div key={d.id} className="entry disc">
+            <input type="checkbox" aria-label={`${d.name} is active`} title={d.active ? 'Active' : 'Not active'} checked={d.active} onChange={e => updateDiscipline(d.id, { active: e.target.checked })} />
+            <div className="pair">
+              <Checked label="Discipline" value={d.name} save={v => checkDiscipline(d.id, 'name', v)} />
+              <Person label="PIC" value={d.pic} project={project} change={pic => updateDiscipline(d.id, { pic })} />
+              <Checked label="Code" value={d.code} save={v => checkDiscipline(d.id, 'code', v.toUpperCase())} />
+              <Person label="Reviewer" value={d.reviewer} project={project} change={reviewer => updateDiscipline(d.id, { reviewer })} />
+            </div>
+            {n ? <small>{n} docs</small> : <button className="link" aria-label={`Delete ${d.name}`} onClick={() => edit({ disciplines: project.disciplines.filter(x => x.id !== d.id) })}>Delete</button>}
+          </div> })}
+          {!project.disciplines.length && <p className="none">No disciplines have been added.</p>}
+        </div></div>
+        <div className="pager"><span>{project.disciplines.length} disciplines{Math.ceil(project.disciplines.length / disciplinePageSize) > 1 ? `, page ${Math.min(disciplinePage + 1, Math.ceil(project.disciplines.length / disciplinePageSize))} of ${Math.ceil(project.disciplines.length / disciplinePageSize)}` : ''}</span>
+          <label>Rows per page <select value={disciplinePageSize} onChange={e => { setDisciplinePage(0); setDisciplinePageSize(Number(e.target.value)) }}>{[5, 10, 20, 50].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+          {Math.ceil(project.disciplines.length / disciplinePageSize) > 1 && <span className="pages"><button disabled={disciplinePage === 0} onClick={() => setDisciplinePage(p => Math.max(0, p - 1))}>Previous</button><span>Page {disciplinePage + 1} of {Math.ceil(project.disciplines.length / disciplinePageSize)}</span><button disabled={disciplinePage >= Math.ceil(project.disciplines.length / disciplinePageSize) - 1} onClick={() => setDisciplinePage(p => Math.min(Math.ceil(project.disciplines.length / disciplinePageSize) - 1, p + 1))}>Next</button></span>}
+        </div>
+        <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={() => { addDiscipline(); setDisciplinePage(Math.floor(project.disciplines.length / disciplinePageSize)) }}>Add discipline</button></div></>}
+      {section === 'Users' && <><div className="cardhead"><div><h2>User list</h2><p>Manage project users, roles and their assigned responsibilities.</p></div><button className="main" onClick={() => { setAdding(true); setUserPage(0); setErr('') }}>Add user</button></div>
         <div className="user-tools"><input aria-label="Search users" placeholder="Search name, company or email..." value={userSearch} onChange={e => { setUserSearch(e.target.value); setUserPage(0) }} /><select aria-label="Filter by role" value={userRoleFilter} onChange={e => { setUserRoleFilter(e.target.value); setUserPage(0) }}><option>All</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></div>
         <div className="user-table-panel"><div className="scroll user-table-scroll"><table className="project-users"><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Role</th><th>Usage</th><th>Action</th></tr></thead><tbody>
           {project.users.filter(u => (userRoleFilter === 'All' || u.role === userRoleFilter) && [u.name,u.company || '',u.email].some(v => v.toLowerCase().includes(userSearch.trim().toLowerCase()))).slice(userPage * userPageSize, (userPage + 1) * userPageSize).map(u => {
