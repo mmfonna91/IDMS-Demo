@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { docState, isLate, type Project, type State } from '@/lib/model.ts'
 import { useNav, useProjects, useUser } from '@/lib/store.tsx'
 
@@ -14,6 +14,23 @@ export function Projects() {
   const [query, setQuery] = useState(''), [page, setPage] = useState(1)
   const [editing, setEditing] = useState<string|null>(null), [draft, setDraft] = useState<Partial<Project>>({})
   const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const closeMenus = (event: PointerEvent) => {
+      const target = event.target
+      if (target instanceof Element && !target.closest('.project-actions')) {
+        document.querySelectorAll<HTMLDetailsElement>('.project-actions[open]').forEach(menu => { menu.open = false })
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') document.querySelectorAll<HTMLDetailsElement>('.project-actions[open]').forEach(menu => { menu.open = false })
+    }
+    document.addEventListener('pointerdown', closeMenus)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeMenus)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [])
   const rows = useMemo(() => Object.values(data.projects).filter(s => [s.project.name,s.project.code,s.project.client,s.project.place,s.project.service].join(' ').toLowerCase().includes(query.toLowerCase())), [data.projects,query])
   const pageSize = 5
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
