@@ -22,7 +22,7 @@ const Person = ({ label, value, project, change }: { label: string; value: strin
 
 export function Settings() {
   const { project, docs, trns, set } = useStore(), user = useUser(), top = useRef<HTMLDivElement>(null)
-  const [section, setSection] = useState<Section>('General'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(20)
+  const [section, setSection] = useState<Section>('General'), [userPage, setUserPage] = useState(0), [userPageSize, setUserPageSize] = useState(10), [userSearch, setUserSearch] = useState(''), [userRoleFilter, setUserRoleFilter] = useState('All')
   const [code, setCode] = useState(''), [label, setLabel] = useState(''), [company, setCompany] = useState(''), [email, setEmail] = useState(''), [role, setRole] = useState<Role>('Internal'), [adding, setAdding] = useState(false), [err, setErr] = useState('')
   const edit = (p: Partial<Project>) => set(s => ({ ...s, project: { ...s.project, ...p } }))
   if (!user.docon) return <div className="settings"><h1>Project settings</h1><p>Only an administrator can change project settings.</p></div>
@@ -81,9 +81,10 @@ export function Settings() {
           {n ? <small>{n} docs</small> : <button className="link" aria-label={`Delete ${d.name}`} onClick={() => edit({ disciplines: project.disciplines.filter(x => x.id !== d.id) })}>Delete</button>}
         </div> })}
         <div className="entry bar addcode"><input aria-label="Code of the new discipline" placeholder="Code" maxLength={5} value={code} onChange={e => setCode(e.target.value)} /><input aria-label="Name of the new discipline" placeholder="Discipline name" value={label} onChange={e => setLabel(e.target.value)} /><button onClick={addDiscipline}>Add discipline</button></div></>}
-      {section === 'Users' && <><div className="cardhead"><h2>Project users</h2><button className="main" onClick={() => { setAdding(true); setUserPage(0); setErr('') }}>Add user</button></div><p>Each email can be used once. Internal users can be selected as PIC, reviewer or responsible person.</p>
+      {section === 'Users' && <><div className="cardhead"><h2>User list</h2><button className="main" onClick={() => { setAdding(true); setUserPage(0); setErr('') }}>Add user</button></div>
+        <div className="user-tools"><input aria-label="Search users" placeholder="Search name, company or email..." value={userSearch} onChange={e => { setUserSearch(e.target.value); setUserPage(0) }} /><select aria-label="Filter by role" value={userRoleFilter} onChange={e => { setUserRoleFilter(e.target.value); setUserPage(0) }}><option>All</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></div>
         <div className="scroll"><table className="project-users"><thead><tr><th>Name</th><th>Company</th><th>Email</th><th>Role</th><th>Usage</th><th>Action</th></tr></thead><tbody>
-          {project.users.slice(userPage * userPageSize, (userPage + 1) * userPageSize).map(u => {
+          {project.users.filter(u => (userRoleFilter === 'All' || u.role === userRoleFilter) && [u.name,u.company || '',u.email].some(v => v.toLowerCase().includes(userSearch.trim().toLowerCase()))).slice(userPage * userPageSize, (userPage + 1) * userPageSize).map(u => {
             const n = docs.filter(d => d.pic === u.id || d.pic === u.email).length;
             const k = project.disciplines.filter(d => [u.id, u.email].includes(d.pic) || [u.id, u.email].includes(d.reviewer)).length;
             return <tr key={u.id}>
@@ -94,11 +95,13 @@ export function Settings() {
               <td data-l="Usage">{n ? `${n} document${n === 1 ? '' : 's'}` : ''}{n && k ? ', ' : ''}{k ? 'Discipline PIC/Reviewer' : ''}{!n && !k ? '—' : ''}</td>
               <td data-l="Action">{u.id === user.id ? <span className="hint">Current user</span> : n + k ? <span className="hint">In use</span> : <button className="link" onClick={() => edit({ users: project.users.filter(x => x.id !== u.id) })}>Delete</button>}</td>
             </tr>
-          })}</tbody></table></div>
-        <div className="pager"><span>{project.users.length} users{project.users.length > userPageSize ? `, page ${Math.min(userPage + 1, Math.ceil(project.users.length / userPageSize))} of ${Math.ceil(project.users.length / userPageSize)}` : ''}</span>
+          })}
+          {!project.users.filter(u => (userRoleFilter === 'All' || u.role === userRoleFilter) && [u.name,u.company || '',u.email].some(v => v.toLowerCase().includes(userSearch.trim().toLowerCase()))).length && <tr><td className="none" colSpan={6}>No users match your search.</td></tr>}
+        </tbody></table></div>
+        {(() => { const count = project.users.filter(u => (userRoleFilter === 'All' || u.role === userRoleFilter) && [u.name,u.company || '',u.email].some(v => v.toLowerCase().includes(userSearch.trim().toLowerCase()))).length, pages = Math.max(1, Math.ceil(count / userPageSize)); return <div className="pager"><span>{count} users{pages > 1 ? `, page ${Math.min(userPage + 1, pages)} of ${pages}` : ''}</span>
           <label>Rows per page <select value={userPageSize} onChange={e => { setUserPage(0); setUserPageSize(Number(e.target.value)) }}>{[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-          {Math.ceil(project.users.length / userPageSize) > 1 && <span className="pages"><button disabled={userPage === 0} onClick={() => setUserPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {Math.min(userPage + 1, Math.ceil(project.users.length / userPageSize))} of {Math.ceil(project.users.length / userPageSize)}</span><button disabled={userPage >= Math.ceil(project.users.length / userPageSize) - 1} onClick={() => setUserPage(p => Math.min(Math.ceil(project.users.length / userPageSize) - 1, p + 1))}>Next</button></span>}
-        </div></>}
+          {pages > 1 && <span className="pages"><button disabled={userPage === 0} onClick={() => setUserPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {Math.min(userPage + 1, pages)} of {pages}</span><button disabled={userPage >= pages - 1} onClick={() => setUserPage(p => Math.min(pages - 1, p + 1))}>Next</button></span>}
+        </div> })()}</>}
       {section === 'Revision' && <><h2>Revision sequence</h2><p>The revisions each document purpose goes through, separated by commas. Every new deliverable starts at Rev 0. Duplicate values are allowed.</p>
         <div className="entry">{(['IFA', 'IFI', 'IFC'] as Purpose[]).map(purpose => <Checked key={purpose} label={purpose} placeholder="0, 1, 2, 3" value={(project.revisionSequences?.[purpose] || ['0', '1', '2', '3']).join(', ')} save={t => { const v = t.split(',').map(x => x.trim()).filter(Boolean); edit({ revisionSequences: { ...project.revisionSequences, [purpose]: v[0] === '0' ? v : ['0', ...v] } }) }} />)}</div></>}
       {section === 'Workflow' && <><h2>Review codes</h2><p>The codes the client can give. A code that documents already use cannot be removed.</p>
