@@ -20,7 +20,7 @@ const ICONS: Record<string, string> = {
 }
 const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" aria-hidden><path d={ICONS[n]} fill="currentColor" fillRule="evenodd" /></svg>
 
-const Where = ({ project: p }: State) => <section className="where"><div className="where-label"><span aria-hidden>▰</span> PROJECT</div><b>{p.name}</b><span>Project no. {p.code}</span><span>Client: {p.client}</span><span>Owner: {p.owner}</span><A to="/projects">Change project</A></section>
+const Where = ({ project: p }: State) => <section className="where"><div className="where-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h6l2 2h9v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z" /></svg> EDMS</div><b>{p.name}</b><span>Project no. {p.code}</span><span>Client: {p.client}</span><span>Owner: {p.owner}</span><A to="/projects">Change project</A></section>
 
 function Side({ onPick, ...s }: State & { onPick: () => void }) {
   const [open, setOpen] = useState(false), { docon } = useUser(), due = useCount(), n = (f: (t: State['trns'][number]) => boolean) => s.trns.filter(f).length
