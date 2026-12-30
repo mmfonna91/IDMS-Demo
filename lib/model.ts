@@ -95,7 +95,7 @@ export function dueText(date: string, p: Project): string {
 /** Documents due now or soon, most urgent first: a person's own, or everyone's for Document Control. */
 export const reminders = ({ docs, project }: Pick<State, 'docs' | 'project'>, user: User): Doc[] => {
   const until = addDays(today(), project.remindDays), t = (d: Doc) => target(d, project)
-  return docs.filter(d => (user.docon || d.pic === user.id) && t(d) && t(d) <= until).sort((a, b) => t(a) < t(b) ? -1 : t(a) > t(b) ? 1 : 0)
+  return docs.filter(d => (user.docon || d.pic === user.id || d.pic === user.email) && t(d) && t(d) <= until).sort((a, b) => t(a) < t(b) ? -1 : t(a) > t(b) ? 1 : 0)
 }
 export function isLate(d: Doc, p: Project): boolean {
   const s = docState(d, p.codes), t = today()
@@ -161,9 +161,9 @@ export const PROJECTS: Project[] = [
 /** Demo logins, readable by anyone in the built page. They choose which view opens and protect nothing. */
 const LOGINS: Record<string, string> = { docon: '12345', engineer: '12345' }
 export const signIn = (email: string, password: string) => USERS.find(u => u.email === email.trim().toLowerCase() && LOGINS[u.id] === password)?.id
-export const nameOf = (id: string, p: Pick<Project, 'users'>) => p.users.find(u => u.id === id)?.name || ''
+export const nameOf = (id: string, p: Pick<Project, 'users'>) => p.users.find(u => u.id === id || u.email.toLowerCase() === id.toLowerCase())?.name || ''
 /** Internal users to choose from, plus the person already chosen. */
-export const internal = (p: Pick<Project, 'users'>, chosen = '') => p.users.filter(u => u.role === 'Internal' || u.id === chosen)
+export const internal = (p: Pick<Project, 'users'>, chosen = '') => p.users.filter(u => u.role === 'Internal' || u.id === chosen || u.email === chosen)
 /** The project's disciplines, plus any that older records still use. */
 export const disciplineNames = (p: Project, used: { discipline: string }[]) => [...new Set([...p.disciplines.map(d => d.name), ...used.map(x => x.discipline).filter(Boolean)])]
 export const inDiscipline = (s: Pick<State, 'docs' | 'trns'>, name: string) => [...s.docs, ...s.trns].filter(x => x.discipline === name).length
