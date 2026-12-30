@@ -398,3 +398,12 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-pager b{font-size:.85rem;color:var(--title);font-weight:600;white-space:nowrap}
 @media(max-width:1050px){.projects.project-cards .project-select{grid-template-columns:54px minmax(150px,1fr) repeat(3,minmax(90px,.7fr)) 18px;min-height:78px;height:78px;padding:7px 10px}.project-folder{width:48px;height:48px}.project-folder svg{width:32px;height:32px}.project-metric{padding-left:7px;gap:5px}.project-metric>svg{width:19px;height:19px;flex-basis:19px}}
 @media(max-width:760px){.projects.project-cards .project-select{grid-template-columns:48px minmax(0,1fr) 18px;min-height:0;height:auto;gap:6px;padding:9px}.project-folder{width:44px;height:44px}.project-folder svg{width:29px;height:29px}.projects.project-cards .project-metric{grid-column:2;display:flex;border:0;min-height:0;padding:1px 0;gap:7px}.project-pager{align-items:flex-start;flex-direction:column}.project-pager>div{width:100%;justify-content:space-between}}
+
+/* Final project chooser refinements: compact search and optically centered folder icon. */
+.project-search{width:min(100%,460px);min-height:44px;height:44px;padding:0 12px;gap:10px;border-radius:8px}
+.project-search>svg{width:21px;height:21px;flex:0 0 21px}
+.project-search input{height:40px;min-height:40px;padding:4px 0;font-size:.9rem}
+.project-tools{margin:8px 0 14px}
+.project-folder{display:flex;align-items:center;justify-content:center;align-self:center;justify-self:center;width:56px;height:56px;padding:0;margin:0;line-height:0;transform:none}
+.project-folder svg{display:block;flex:none;width:36px;height:36px;margin:0;transform:translateY(2px)}
+.projects.project-cards .project-select{min-height:78px;height:78px;padding:7px 16px}
