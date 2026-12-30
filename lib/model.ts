@@ -118,8 +118,7 @@ export function readFileName(file: string, docs: Doc[], discipline: string, take
 }
 
 export interface DisciplineSetting { id: string; name: string; code: string; active: boolean; pic: string; reviewer: string }
-export interface DocumentTypeSetting { id: string; name: string; code: string; active: boolean }
-export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[]; disciplines: DisciplineSetting[]; documentTypes: DocumentTypeSetting[]; numbering: { separator: string; sequenceLength: number; transmittalPrefix: string } }
+export interface Project { code: string; prefix: string; name: string; service: string; place: string; client: string; reviewDays: number; resubmitDays: number; remindDays: number; codes: ReviewCode[]; disciplines: DisciplineSetting[]; revisionSequences: Record<Purpose, string[]> }
 const codes = (...rows: [string, string, boolean][]): ReviewCode[] => rows.map(([code, label, closes]) => ({ code, label, closes }))
 const LETTERS = codes(['AP', 'Approved', true], ['AC', 'Approved with comments', false], ['RE', 'Revise and resubmit', false], ['NC', 'No comment', true])
 const DAYS = { reviewDays: 14, resubmitDays: 14, remindDays: 7 }
@@ -129,17 +128,12 @@ const DISCIPLINE_CONFIG: Record<string, DisciplineSetting[]> = {
   DEMO2: ['Process','Mechanical rotating','Mechanical static','Instrument','Commissioning'].map((name, i) => ({ id: `d${i+1}`, name, code: ['PRS','ROT','STA','INS','COM'][i], active: true, pic: '', reviewer: '' })),
   DEMO6: ['Civil and structural','Electrical','Mechanical static','Piping','Instrument','Fire protection'].map((name, i) => ({ id: `d${i+1}`, name, code: ['CIV','ELE','STA','PIP','INS','FIR'][i], active: true, pic: '', reviewer: '' })),
 }
-const DOCUMENT_TYPES: DocumentTypeSetting[] = [
-  { id: 'dt1', name: 'Drawing', code: 'DWG', active: true }, { id: 'dt2', name: 'Document', code: 'DOC', active: true },
-  { id: 'dt3', name: 'Calculation', code: 'CAL', active: true }, { id: 'dt4', name: 'Datasheet', code: 'DAT', active: true },
-  { id: 'dt5', name: 'Specification', code: 'SPC', active: true },
-]
-const NUMBERING = { separator: '-', sequenceLength: 4, transmittalPrefix: 'T' }
+const REVISION_SEQUENCES: Record<Purpose, string[]> = { IFA: ['0', '1', '2', '3'], IFI: ['0', '1', '2', '3'], IFC: ['0', 'A', 'B', 'C', 'D'] }
 
 export const PROJECTS: Project[] = [
-  { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG['2625'], documentTypes: DOCUMENT_TYPES, numbering: NUMBERING },
-  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]), disciplines: DISCIPLINE_CONFIG.DEMO2, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING },
-  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, documentTypes: DOCUMENT_TYPES, numbering: NUMBERING },
+  { code: '2625', prefix: '2625', name: 'GEPP Minahasa 150 MW Project', service: 'EPC', place: 'Minahasa, North Sulawesi', client: 'Power project owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG['2625'], revisionSequences: REVISION_SEQUENCES },
+  { code: 'DEMO2', prefix: 'MMP', name: 'Gas Engine MM2100 Power Station 50 MW', service: 'Detailed engineering design', place: 'Cikarang', client: 'Power producer', ...DAYS, resubmitDays: 10, codes: codes(['A', 'Approved', true], ['B', 'Approved with comments', false], ['C', 'Revise and resubmit', false], ['D', 'For information', true]), disciplines: DISCIPLINE_CONFIG.DEMO2, revisionSequences: REVISION_SEQUENCES },
+  { code: 'DEMO6', prefix: 'MNY', name: 'EPC Building Works for Manyar Smelter Project', service: 'EPC Building Works', place: 'Gresik, East Java', client: 'Smelter owner', ...DAYS, codes: LETTERS, disciplines: DISCIPLINE_CONFIG.DEMO6, revisionSequences: REVISION_SEQUENCES },
 ]
 export const ME = 'docont@miceenjinering.com'
 /** Sample accounts, named by job so that no real person appears.
@@ -179,7 +173,7 @@ export const draft = (p: Project, discipline: string, more: Partial<Transmittal>
 })
 export const subjectFor = (p: Project, d: string) => `${p.code} | ${d} documents`
 /** The next revision to submit for a document, without its file. */
-export const nextItem = (d: Doc, due: string): Item => ({ file: '', docNo: d.no, title: d.title, rev: `${d.revs.length}A`, purpose: d.revs[0]?.purpose || 'IFA', due, remark: '' })
+export const nextItem = (d: Doc, p: Project, due: string): Item => { const purpose = d.purpose || d.revs[0]?.purpose || 'IFA'; const sequence = p.revisionSequences?.[purpose] || ['0', '1', '2', '3']; return { file: '', docNo: d.no, title: d.title, rev: sequence[Math.min(d.revs.length, sequence.length - 1)] || '0', purpose, due, remark: '' } }
 
 /** Puts items into one new draft per discipline, because a transmittal belongs to one discipline. */
 export function addDrafts(s: State, items: Item[], to: (discipline: string) => string): { state: State; ids: string[] } {
