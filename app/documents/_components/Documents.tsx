@@ -47,7 +47,7 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
     { key: 'resp', label: 'Last received', width: 118, get: d => fmt(d.revs[0]?.responded), sort: d => d.revs[0]?.responded || '' },
     { key: 'pic', label: 'Responsible', width: 160, get: d => nameOf(d.pic), options: USERS.map(u => u.name) },
     { key: 'rev', label: 'Rev', width: 74, get: d => d.revs[0]?.rev || '' },
-    { key: 'purpose', label: 'Status', width: 84, get: d => d.revs[0]?.purpose || '', options: PURPOSES },
+    { key: 'purpose', label: 'Purpose', width: 84, get: d => d.revs[0]?.purpose || '', options: PURPOSES },
     { key: 'disc', label: 'Discipline', width: 160, get: d => d.discipline, options: Object.keys(DISCIPLINES) },
     { key: 'by', label: 'Prepared by', width: 140, get: d => d.by || 'MiCE', options: ['MiCE', ...makers] },
     { key: 'trn', label: 'Transmittal no.', width: 200, get: d => d.revs[0]?.transmittal || '', wide: true },
