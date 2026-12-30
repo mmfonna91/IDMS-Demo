@@ -509,3 +509,7 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .frame>nav .where .where-label{margin-bottom:2px;font-size:.82rem}
 .frame>nav .where b{font-size:1.08rem;line-height:1.22;margin:0 0 2px}
 .frame>nav .where>a{margin-top:3px}
+
+
+/* Dashboard heading and KPI cards scroll with the dashboard content. */
+.dc-dashboard-sticky{position:static;top:auto;z-index:auto}
