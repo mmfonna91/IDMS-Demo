@@ -1,39 +1,71 @@
 'use client'
-import { useState } from 'react'
 import { CodeTag, Late } from '@/components/bits.tsx'
 import { disciplineNames, docState, dueText, fmt, isLate, nameOf, reminders, target, VIEW, type DocState, type View } from '@/lib/model.ts'
 import { A, REMINDER_LIST, useNav, useProjects, useStore, useUser } from '@/lib/store.tsx'
 
-const STATES: DocState[] = ['Ready for final', 'Open consultant', 'Open client', 'Not submitted']
-export const slug = (s: string) => s.toLowerCase().replace(/ /g, '-')
+const STATES: DocState[] = ['Not submitted', 'Open consultant', 'Open client', 'Ready for final']
+const slug = (s: string) => s.toLowerCase().replace(/ /g, '-')
 
 export function Home() {
   const { docs, trns, project, set } = useStore(), { go } = useNav(), user = useUser(), { docon } = user, { codes } = project
-  const { put } = useProjects(), [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null)
+  const { put } = useProjects()
   const show = (v: Partial<View>) => { set(s => ({ ...s, view: { ...VIEW, ...v } })); go('/documents') }
-  const rows = disciplineNames(project, docs).map(d => { const list = docs.filter(x => x.discipline === d); return { d, total: list.length, n: STATES.map(s => list.filter(x => docState(x, codes) === s).length) } }).filter(r => r.total)
-  const most = Math.max(...rows.map(r => r.total)), done = docs.filter(d => docState(d, codes) === 'Ready for final').length
+  const counts = Object.fromEntries(STATES.map(s => [s, docs.filter(d => docState(d, codes) === s).length])) as Record<DocState, number>
+  const overdue = docs.filter(d => isLate(d, project)).length
   const todo = reminders({ docs, project }, user)
   const incoming = trns.filter(t => t.status === 'FYI').sort((a, b) => a.sent < b.sent ? 1 : -1)
+  const recent = [...trns].filter(t => t.status !== 'Draft').sort((a, b) => a.sent < b.sent ? 1 : -1).slice(0, 6)
+  const rows = disciplineNames(project, docs).map(d => {
+    const list = docs.filter(x => x.discipline === d)
+    return { discipline: d, total: list.length, values: STATES.map(s => list.filter(x => docState(x, codes) === s).length) }
+  }).filter(r => r.total)
+  const max = Math.max(1, ...rows.map(r => r.total))
+  const submitted = docs.length - counts['Not submitted']
+  const cards = [
+    { label: 'Total deliverables', value: docs.length, color: 'navy', action: () => show({}) },
+    { label: 'Not submitted', value: counts['Not submitted'], color: 'grey', action: () => show({ state: 'Not submitted' }) },
+    { label: 'Under review', value: counts['Open consultant'] + counts['Open client'], color: 'blue', action: () => show({ state: 'Open consultant' }) },
+    { label: 'Ready for final', value: counts['Ready for final'], color: 'green', action: () => show({ state: 'Ready for final' }) },
+    { label: 'Overdue', value: overdue, color: 'red', action: () => { set(s => ({ ...s, view: { ...VIEW, when: 'late' } })); go('/documents') } },
+  ]
   return <>
-    <div className="head"><h1>Dashboard</h1>{docon && <A to="/transmittals/new" className="main">New transmittal</A>}</div>
-    <div className="states tiles" role="group" aria-label="Documents by position">{STATES.map(s => {
-      const list = docs.filter(d => docState(d, codes) === s), late = list.filter(d => isLate(d, project)).length
-      return <button key={s} onClick={() => show({ state: s })}><span><i className={`key ${slug(s)}`} />{s}</span><strong>{list.length}</strong><small>{late > 0 && `${late} overdue`}</small></button>
-    })}</div>
-    <section className="chart" onMouseLeave={() => setTip(null)}>
-      <h2>Document progress by discipline</h2>
-      <p>{done} of {docs.length} documents are ready for final. Choose a bar to see its documents.</p>
-      <div className="bars">{rows.map(r => <div key={r.d}><span>{r.d}</span><div>{r.n.map((n, i) => n > 0 && <button key={i} className={slug(STATES[i])} style={{ width: `${n / most * 100}%` }}
-        aria-label={`${r.d}, ${STATES[i]}: ${n} of ${r.total}`} onClick={() => show({ state: STATES[i], f: { disc: r.d } })}
-        onMouseMove={e => setTip({ x: e.clientX, y: e.clientY, text: `${STATES[i]}: ${n} of ${r.total}` })} onMouseLeave={() => setTip(null)} />)}<b>{r.total}</b></div></div>)}</div>
-      {tip && <div className="tip" style={{ left: Math.min(tip.x + 14, innerWidth - 230), top: tip.y + 16 }}>{tip.text}</div>}
+    <div className="head dc-dashboard-head"><div><h1>Dashboard</h1><p>Document control monitoring</p></div>{docon && <A to="/transmittals/new" className="main">New transmittal</A>}</div>
+    <section className="dc-kpis" aria-label="Document summary">
+      {cards.map(card => <button className={`dc-kpi ${card.color}`} key={card.label} onClick={card.action}>
+        <span>{card.label}</span><strong>{card.value.toLocaleString()}</strong><small>View deliverables</small>
+      </button>)}
     </section>
-    <div className={docon ? 'two' : undefined}>
-      <section><div className="head"><h2>{docon ? 'Reminders' : 'My reminders'} in this project</h2><button className="link" onClick={() => { put({ list: { ...REMINDER_LIST, project: project.code } }); go('/reminders') }}>Show all {todo.length}</button></div>
-        <ul className="list">{todo.slice(0, 6).map(d => <li key={d.no}><button onClick={() => show({ q: d.no })}><b>{d.no}</b><span>{d.revs.length ? 'Resubmit' : 'First submission'}: {d.title}</span>{docon && <span>{nameOf(d.pic, project)}</span>}</button><CodeTag v={d.revs[0]?.code} /><span className="when">{fmt(target(d, project))}<Late v={dueText(target(d, project), project)} /></span></li>)}{!todo.length && <li>Nothing is due in the next {project.remindDays} days.</li>}</ul></section>
-      {docon && <section><div className="head"><h2>Latest returns</h2><A to="/transmittals/in">Show all {incoming.length}</A></div>
-        <ul className="list">{incoming.slice(0, 6).map(t => <li key={t.id}><button onClick={() => go(`/transmittals/${t.id}`)}><b>{t.no}</b><span>{t.discipline}, {t.items.length} {t.items.length === 1 ? 'document' : 'documents'}</span></button><span className="when">{fmt(t.sent)}</span></li>)}{!incoming.length && <li>No returns yet.</li>}</ul></section>}
+    <div className="dc-dashboard-grid">
+      <section className="dc-panel dc-status-panel">
+        <div className="dc-panel-head"><div><h2>Deliverables by status</h2><p>{submitted} of {docs.length} deliverables submitted</p></div></div>
+        <div className="dc-status-legend">{STATES.map(s => <button key={s} onClick={() => show({ state: s })}><i className={slug(s)} />{s}<b>{counts[s]}</b></button>)}</div>
+        <div className="dc-discipline-chart">{rows.map(row => <div className="dc-discipline-row" key={row.discipline}>
+          <span>{row.discipline}</span><div className="dc-stack" aria-label={`${row.discipline}: ${row.total} deliverables`}>
+            {row.values.map((n, i) => n > 0 && <button key={STATES[i]} className={slug(STATES[i])} style={{ width: `${n / max * 100}%` }} title={`${STATES[i]}: ${n}`} onClick={() => show({ state: STATES[i], f: { disc: row.discipline } })} />)}
+          </div><b>{row.total}</b>
+        </div>)}</div>
+      </section>
+      <section className="dc-panel dc-pending-panel">
+        <div className="dc-panel-head"><div><h2>{docon ? 'Pending actions' : 'My pending actions'}</h2><p>Deliverables requiring attention</p></div><button className="link" onClick={() => { put({ list: { ...REMINDER_LIST, project: project.code } }); go('/reminders') }}>View all ({todo.length})</button></div>
+        <ul className="dc-activity-list">{todo.slice(0, 6).map(d => <li key={d.no}>
+          <button onClick={() => show({ q: d.no })}><b>{d.no}</b><span>{d.title}</span></button>
+          <span className="dc-date">{fmt(target(d, project))}<Late v={dueText(target(d, project), project)} /></span>
+        </li>)}{!todo.length && <li className="dc-empty">No pending actions.</li>}</ul>
+      </section>
+      <section className="dc-panel dc-transmittal-panel">
+        <div className="dc-panel-head"><div><h2>Recent transmittals</h2><p>Latest transmittal activity</p></div><A to="/transmittals/in">View all</A></div>
+        <ul className="dc-activity-list">{recent.map(t => <li key={t.id}>
+          <button onClick={() => go(`/transmittals/${t.id}`)}><b>{t.no || 'Draft'}</b><span>{t.discipline} · {t.items.length} {t.items.length === 1 ? 'document' : 'documents'}</span></button>
+          <span className="dc-date">{fmt(t.sent)}<small>{t.status}</small></span>
+        </li>)}{!recent.length && <li className="dc-empty">No transmittal activity yet.</li>}</ul>
+      </section>
+      <section className="dc-panel dc-return-panel">
+        <div className="dc-panel-head"><div><h2>Latest returns</h2><p>Documents received from review</p></div><A to="/transmittals/in">View all ({incoming.length})</A></div>
+        <ul className="dc-activity-list">{incoming.slice(0, 5).map(t => <li key={t.id}>
+          <button onClick={() => go(`/transmittals/${t.id}`)}><b>{t.no}</b><span>{t.discipline} · {t.items.length} {t.items.length === 1 ? 'document' : 'documents'}</span></button>
+          <span className="dc-date">{fmt(t.sent)}</span>
+        </li>)}{!incoming.length && <li className="dc-empty">No returns yet.</li>}</ul>
+      </section>
     </div>
   </>
 }
