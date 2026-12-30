@@ -80,7 +80,7 @@ export function Documents() {
   const rows = useMemo(() => base.filter(d => !view.state || docState(d, codes) === view.state), [base, codes, view.state])
   const doc = docs.find(d => d.no === open), same = (a: View, b: View) => JSON.stringify(a) === JSON.stringify(b), current = views.find(v => same(v.view, view))?.name || ''
   const create = () => {
-    const due = addDays(today(), project.reviewDays), items = docs.filter(d => sel.includes(d.no)).map(d => nextItem(d, due))
+    const due = addDays(today(), project.reviewDays), items = docs.filter(d => sel.includes(d.no)).map(d => nextItem(d, project, due))
     let ids: string[] = []
     set(s => { const r = addDrafts(s, items, leadOf); ids = r.ids; return r.state })
     setSel([]); go(new Set(docs.filter(d => sel.includes(d.no)).map(d => d.discipline)).size === 1 && ids.length ? `/transmittals/${ids[0]}` : '/transmittals/drafts')
