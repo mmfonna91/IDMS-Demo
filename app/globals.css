@@ -466,3 +466,8 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 .project-search{grid-column:1 / span 2;width:100%;max-width:none}
 @media(max-width:1050px){.project-sticky .project-tools{grid-template-columns:54px minmax(150px,1fr) repeat(3,minmax(90px,.7fr)) 18px}}
 @media(max-width:760px){.project-sticky .project-tools{display:flex}.project-search{width:100%}}
+
+
+/* Bring the project list closer to the search field. */
+.project-sticky .project-tools{margin-bottom:6px}
+.projects.project-cards{margin-top:0}
