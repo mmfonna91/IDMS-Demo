@@ -37,7 +37,7 @@ function Revisions({ doc }: { doc: Doc }) {
 
 const columns = (p: Project, makers: string[]): Col<Doc>[] => {
   const { codes } = p, state = (d: Doc) => docState(d, codes), left = (d: Doc) => dueText(target(d, p), p)
-  return [
+  const all: Col<Doc>[] = [
     { key: 'no', label: 'Document no.', width: 150, get: d => d.no, cell: d => <b className="docno open">{d.no}</b> },
     { key: 'title', label: 'Document title', width: 290, get: d => d.title },
     { key: 'state', label: 'Status', width: 140, get: state, cell: d => <Tag v={state(d)} />, options: STATES },
@@ -62,6 +62,8 @@ const columns = (p: Project, makers: string[]): Col<Doc>[] => {
     { key: 'file', label: 'Consultant file', width: 230, get: d => d.revs[0]?.file || '', wide: true },
     { key: 'rf', label: 'Client file', width: 250, get: d => d.revs[0]?.returnFile || '', wide: true },
   ]
+  const order = ['no', 'title', 'rev', 'disc', 'purpose', 'code', 'state', 'next', 'resp', 'pic', 'trn']
+  return [...order.map(key => all.find(c => c.key === key)!), ...all.filter(c => !order.includes(c.key))]
 }
 const STATES: DocState[] = ['Open consultant', 'Open client', 'Ready for final', 'Not submitted']
 const GROUPS = [['disc', 'Discipline'], ['state', 'Status'], ['pic', 'Responsible'], ['code', 'Review code'], ['purpose', 'Purpose']]
