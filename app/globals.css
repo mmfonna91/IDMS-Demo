@@ -42,6 +42,7 @@ main{padding:0 28px 48px;overflow:auto;position:relative;display:flex;flex-direc
 .scroll{overflow-x:auto;border-block:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;font-size:.93rem;line-height:1.4}
 .user-tools{display:flex;gap:10px;align-items:center;margin:14px 0}.user-tools>input{flex:1;min-width:180px}.user-tools>select{width:190px}
+.user-table-scroll{max-height: min(62vh, 620px);overflow-y:auto;overscroll-behavior:contain}.user-table-scroll .project-users thead{position:sticky;top:0;z-index:4}.user-table-scroll .project-users thead th{background:var(--zone);box-shadow:0 1px 0 var(--line)}
 .project-users{min-width:850px}.project-users th{font-size:.86rem}.project-users td{vertical-align:middle}.project-users td>input,.project-users td>select{width:100%;min-width:0}.project-users td>input{border-color:transparent;background:transparent;padding:6px 4px}.project-users td>input:focus{border-color:var(--line);background:var(--field)}.project-users .user-email{white-space:nowrap}.project-users td:last-child{white-space:nowrap}.project-users td:last-child .link{padding:3px 6px}
 @media(max-width:700px){.user-tools{align-items:stretch;flex-direction:column}.user-tools>input,.user-tools>select{width:100%}.project-users{min-width:0}}
 .project-users{min-width:850px}.project-users td{vertical-align:middle}.project-users td>input,.project-users td>select{width:100%;min-width:0}.project-users .user-email{white-space:nowrap}.project-users td:last-child{white-space:nowrap}.project-users td:last-child .link{padding:3px 6px}
