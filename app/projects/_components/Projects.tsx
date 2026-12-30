@@ -36,11 +36,18 @@ export function Projects() {
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
   const visibleRows = rows.slice((Math.min(page, pageCount) - 1) * pageSize, Math.min(page, pageCount) * pageSize)
   const next = ['/documents', '/settings', '/transmittals/new', '/transmittals/in', '/transmittals/out', '/transmittals/drafts'].includes(path) ? path : '/home'
-  const startEdit = (s: State) => { setEditing(s.project.code); setDraft({name:s.project.name,service:s.project.service,place:s.project.place,client:s.project.client,owner:s.project.owner}); dialog.current?.showModal() }
+  const startEdit = (s: State) => { setEditing(s.project.code); setDraft({code:s.project.code,name:s.project.name,service:s.project.service,place:s.project.place,client:s.project.client,owner:s.project.owner}); dialog.current?.showModal() }
   const save = () => {
-    if (!editing || !draft.name?.trim()) return
-    const projects = { ...data.projects, [editing]: { ...data.projects[editing], project: { ...data.projects[editing].project, ...draft, name:draft.name.trim(), service:draft.service?.trim()||'', place:draft.place?.trim()||'', client:draft.client?.trim()||'', owner:draft.owner?.trim()||'' } } }
-    put({projects}); dialog.current?.close(); setEditing(null)
+    if (!editing || !draft.name?.trim() || !draft.code?.trim()) return
+    const newCode = draft.code.trim()
+    if (newCode !== editing && data.projects[newCode]) { window.alert('Project number is already in use.'); return }
+    const updated = { ...data.projects[editing], project: { ...data.projects[editing].project, ...draft, code:newCode, name:draft.name.trim(), service:draft.service?.trim()||'', place:draft.place?.trim()||'', client:draft.client?.trim()||'', owner:draft.owner?.trim()||'' } }
+    const projects = { ...data.projects }
+    delete projects[editing]
+    projects[newCode] = updated
+    put({projects})
+    dialog.current?.close()
+    setEditing(null)
   }
   return <>
     <div className="project-sticky">
@@ -68,7 +75,6 @@ export function Projects() {
       <header><h2>Edit project information</h2><button className="link" onClick={()=>dialog.current?.close()}>Close</button></header>
       <div className="dlg project-form">
         {([['Project name','name'],['Service','service'],['Location','place'],['Client','client'],['Owner','owner']] as const).map(([label,key])=><label key={key}><span>{label}</span><input value={String(draft[key]??'')} onChange={e=>setDraft(v=>({...v,[key]:e.target.value}))}/></label>)}
-        <label><span>Project number</span><input value={editing||''} disabled/></label>
       </div>
       <footer><button onClick={()=>dialog.current?.close()}>Cancel</button><button className="main" onClick={save} disabled={!draft.name?.trim()}>Save changes</button></footer>
     </dialog>
