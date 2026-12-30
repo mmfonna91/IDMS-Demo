@@ -46,8 +46,10 @@ export function Home() {
   ] as const
   const openState = (s: DocState) => { set(x => ({ ...x, view: { ...VIEW, state: s } })); go('/documents') }
   return <>
-    <div className="head dc-dashboard-head"><div><h1>Dashboard</h1><p>Document Control Monitoring</p></div><div className="dc-updated">Last updated: {fmt(current)} <button aria-label="Refresh dashboard" onClick={() => window.location.reload()}>↻</button></div></div>
-    <section className="dc-kpis">{cards.map(([label, value, rate, filter], i) => <button key={label} className={`dc-kpi dc-kpi-${i}`} onClick={() => filter === 'all' ? go('/documents') : openState(filter as DocState)}><span>{label}</span><strong>{value.toLocaleString()}</strong>{rate && <small>{rate}</small>}</button>)}</section>
+    <div className="dc-dashboard-sticky">
+      <div className="head dc-dashboard-head"><div><h1>Dashboard</h1><p>Document Control Monitoring</p></div><div className="dc-updated">Last updated: {fmt(current)} <button aria-label="Refresh dashboard" onClick={() => window.location.reload()}>↻</button></div></div>
+      <section className="dc-kpis">{cards.map(([label, value, rate, filter], i) => <button key={label} className={`dc-kpi dc-kpi-${i}`} onClick={() => filter === 'all' ? go('/documents') : openState(filter as DocState)}><span>{label}</span><strong>{value.toLocaleString()}</strong>{rate && <small>{rate}</small>}</button>)}</section>
+    </div>
     <div className="dc-dashboard-grid">
       <section className="dc-panel dc-status-panel">
         <h2>Document Status Overview</h2>
