@@ -523,3 +523,144 @@ td .docno{white-space:normal;overflow-wrap:anywhere}}
 /* Give the EDMS sidebar label stronger visual weight. */
 .frame>nav .where .where-label{font-size:1.02rem;font-weight:800;letter-spacing:.04em}
 .frame>nav .where .where-label svg{width:22px;height:22px;flex-basis:22px;stroke-width:2.7}
+
+
+/* Phone-only layout refinements. Desktop and tablet layouts remain unchanged. */
+@media (max-width: 600px) {
+  html, body { min-height:100%; height:100%; }
+  body { overscroll-behavior-y:none; }
+  .app { height:100dvh; min-height:100dvh; }
+  .top {
+    min-height:56px;
+    flex-wrap:wrap;
+    padding:0;
+    box-shadow:0 2px 8px #1f38630d;
+  }
+  .corner {
+    min-height:56px;
+    width:auto;
+    flex:1 1 auto;
+    gap:10px;
+    padding:0 12px;
+  }
+  .corner .burger { margin-left:0; width:40px; min-width:40px; }
+  .brand { font-size:1.12rem; gap:8px; }
+  .logo img { font-size:2rem; }
+  .top>.where,.shut .top>.where {
+    order:3;
+    flex:1 0 100%;
+    display:flex;
+    align-items:center;
+    gap:2px 10px;
+    padding:7px 14px 8px;
+    font-size:.78rem;
+    line-height:1.25;
+  }
+  .top>.where b { flex:1 0 100%; font-size:.9rem; line-height:1.25; }
+  .top>.bell { min-height:54px; padding:0 12px; margin-left:auto; }
+  .top .name { display:none; }
+  .face { margin:0 8px 0 0; }
+  .frame { min-height:0; flex:1 1 auto; grid-template-columns:minmax(0,1fr); }
+  .frame>nav { display:none; }
+  .open .frame>nav {
+    display:flex;
+    position:absolute;
+    inset:0;
+    z-index:30;
+    width:min(86vw,340px);
+    max-width:calc(100vw - 48px);
+    height:100%;
+    overflow-y:auto;
+    border-right:1px solid var(--line);
+    box-shadow:12px 0 32px #10243a26;
+    padding:10px 0 max(16px,env(safe-area-inset-bottom));
+  }
+  .open .frame::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:20;
+    background:#14233866;
+    pointer-events:none;
+  }
+  .frame>nav .where { display:flex; }
+  main {
+    min-height:0;
+    padding:0 14px max(28px,env(safe-area-inset-bottom));
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .head:has(>h1) { padding:14px 0 10px; margin-bottom:8px; }
+  h1 { font-size:1.35rem; }
+  h1.long { font-size:1.16rem; }
+  h2 { font-size:1.08rem; }
+  .head { gap:9px 12px; margin-bottom:12px; }
+  .head input { flex:1 1 100%; max-width:none; }
+  .bar,.tools2 { gap:8px; }
+  .bar>button,.bar>.main,.bar>a.main { flex:1 1 auto; }
+  .states { gap:7px; margin:4px 0 12px; }
+  .states button { min-width:0; padding:10px; border:1px solid var(--line); border-radius:7px; }
+  .states strong { font-size:1.35rem; }
+  .states span { font-size:.82rem; }
+  .states small { font-size:.74rem; }
+  .tiles { gap:8px; }
+  .tiles button { padding:10px; border-radius:7px; }
+  .tiles strong { font-size:1.35rem; }
+  .two { gap:18px; }
+  .list li { gap:10px; min-height:54px; }
+  .scroll { overflow:visible; border-top:1px solid var(--line); }
+  .scroll table,.scroll tbody { display:block; width:100%; }
+  .scroll tr { display:block; padding:9px 0; }
+  .scroll td { grid-template-columns:minmax(92px, 34%) minmax(0,1fr); gap:8px; padding:4px 8px; font-size:.9rem; }
+  .scroll td[data-l]::before { font-size:.8rem; line-height:1.35; }
+  .scroll td.chk { padding:4px 8px; }
+  .scroll td.none { padding:20px 10px; }
+  .scroll td.wide,.scroll td.blank { display:none; }
+  .pager { gap:8px; padding:10px 0; }
+  .pages { width:100%; margin:0; }
+  .pages button { flex:1 1 40px; }
+  .sheet { display:block; margin-bottom:16px; }
+  .row { grid-template-columns:minmax(0,1fr); gap:2px; padding:7px 0; }
+  .row>label { padding:0; font-size:.8rem; }
+  .row>div { padding:0; }
+  .tabs,.settings-tabs { gap:16px; }
+  .tabs { overflow-x:auto; scrollbar-width:thin; }
+  .tabs button,.settings-tabs button { flex:none; min-height:42px; padding:8px 10px; }
+  .drop { padding:14px 12px 4px; }
+  .editor .tools { gap:2px; }
+  .editor .tools button { min-width:40px; padding:6px; }
+  .body { min-height:160px; padding:12px; }
+  dialog,dialog.big { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); border-radius:10px; }
+  dialog header,dialog footer { padding:10px 12px; }
+  .dlg { padding:0 12px 14px; }
+  .projects.project-cards .project-select { grid-template-columns:44px minmax(0,1fr) 0; gap:7px; padding:9px; }
+  .projects.project-cards>li { padding-right:38px; border-radius:10px; }
+  .project-folder { width:40px; height:40px; }
+  .project-folder svg { width:27px; height:27px; }
+  .project-actions { right:5px; }
+  .project-actions>summary { width:28px; height:28px; }
+  .project-list-frame { margin-top:4px; }
+  .project-sticky .project-tools { margin:6px 0 12px; }
+  .project-search { min-height:42px; height:42px; }
+  .project-search input { min-height:40px; height:40px; }
+  .project-form label { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .settings-top { position:sticky; top:0; z-index:6; padding-top:2px; }
+  .settings .card { padding:12px; border-radius:8px; }
+  .settings .cardhead { gap:8px; }
+  .settings .srow { grid-template-columns:minmax(0,1fr); gap:3px; padding:5px 0; }
+  .settings .srow>span { font-size:.75rem; }
+  .settings .srow input:not([type=checkbox]),.settings .srow select { margin:0; min-height:40px; }
+  .settings .user-table-scroll .project-users { min-width:700px; }
+  .periods label { grid-template-columns:minmax(0,1fr) 5rem; }
+  .fields label,.fields .long,.fields .main { flex:1 1 100%; }
+  .signin { padding:16px 20px; }
+}
+@media (max-width: 380px) {
+  .corner { padding-inline:8px; gap:6px; }
+  .brand { font-size:1rem; }
+  .top>.bell { padding-inline:8px; }
+  main { padding-inline:11px; }
+  .states button { padding:8px; }
+  .scroll td { grid-template-columns:88px minmax(0,1fr); gap:6px; padding-inline:5px; }
+}
